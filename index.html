@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#06090f" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<title>Ева — Live VTuber AI (v1.5)</title>
+<title>Ева — Live VTuber AI (v1.5.1)</title>
 <style>
   :root {
     --bg: #06090f;
@@ -840,7 +840,7 @@
     <div class="settings-header">
       <div class="settings-title-wrap">
         <div class="settings-title" id="settingsTitle">
-          ⚙️ Настройки Евы <span class="version-tag">v1.5</span>
+          ⚙️ Настройки Евы <span class="version-tag">v1.5.1</span>
         </div>
         <div class="settings-sub">Все изменения сохраняются автоматически</div>
       </div>
@@ -1144,7 +1144,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'v1.5';
+  const APP_VERSION = 'v1.5.1';
   const STORAGE_KEY = 'eva_vtuber_settings_v150';
   const LEGACY_STORAGE_KEY = 'eva_vtuber_settings_v141';
   const MODELS_CACHE_KEY = 'eva_vtuber_models_cache_v141';
@@ -2634,8 +2634,7 @@
         }
       }
     }
-    const text = chunks.join('
-').trim() || (typeof data?.output_text === 'string' ? data.output_text.trim() : '');
+    const text = chunks.join('\n').trim() || (typeof data?.output_text === 'string' ? data.output_text.trim() : '');
     return { text, grounded };
   }
 
@@ -2754,8 +2753,7 @@
         lines.push(`error.details: ${s.length > 350 ? s.slice(0, 350) + '…' : s}`);
       } catch {}
     }
-    return lines.join('
-');
+    return lines.join('\n');
   }
 
   function pickFiller() {
@@ -2844,8 +2842,7 @@
 
         const contents = [];
         if (isGemma) {
-          contents.push({ role: 'user', parts: [{ text: '[Инструкция роли]
-' + buildSystemPrompt() }] });
+          contents.push({ role: 'user', parts: [{ text: '[Инструкция роли]\n' + buildSystemPrompt() }] });
           contents.push({ role: 'model', parts: [{ text: '[smug] Поняла, погнали.' }] });
         }
         for (const turn of chatHistory.slice(-14)) {
@@ -4287,6 +4284,12 @@
         const provName = settings.provider === 'openai' ? 'OpenAI' : 'Google AI Studio / OpenAI';
         appendMsg('sys', `Ева ${APP_VERSION} готова. Выбери провайдера и вставь API-ключ (${provName}) в ⚙️ Настройки.`, {
           actionLabel: 'Вставить ключ',
+          onAction: openSettings
+        });
+      } else {
+        const provLabel = settings.provider === 'openai' ? 'OpenAI' : 'Google AI Studio';
+        appendMsg('sys', `Ева ${APP_VERSION} готова (активный провайдер: ${provLabel}).`, {
+          actionLabel: 'Настройки',
           onAction: openSettings
         });
       }
