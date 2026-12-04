@@ -1,0 +1,3209 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#06090f" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>Ева — Live VTuber AI (v1.4.1)</title>
+<style>
+  :root {
+    --bg: #06090f;
+    --panel: rgba(13, 19, 31, 0.88);
+    --panel-solid: #0f1624;
+    --border: rgba(148, 163, 184, 0.22);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #22c55e;
+    --accent-2: #38bdf8;
+    --danger: #ef4444;
+    --warn: #f59e0b;
+    --purple: #a855f7;
+    --eva-border: #22c55e;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    user-select: none;
+  }
+
+  /* Video backdrop */
+  #cameraVideo {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: #000;
+    z-index: 1;
+    display: none;
+  }
+  #cameraVideo.active {
+    display: block;
+  }
+  #cameraVideo.mirror {
+    transform: scaleX(-1);
+  }
+
+  #videoScrim {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(
+      to bottom,
+      rgba(6, 9, 15, 0.55) 0%,
+      rgba(6, 9, 15, 0.15) 35%,
+      rgba(6, 9, 15, 0.72) 65%,
+      rgba(6, 9, 15, 0.94) 100%
+    );
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  /* Main App Layout */
+  #app {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    padding-top: max(10px, env(safe-area-inset-top));
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+    gap: 8px;
+  }
+
+  /* Top Stage: Status + Eva Avatar */
+  .top-stage {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    flex-shrink: 0;
+    min-height: 168px;
+  }
+
+  .status-col {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: flex-start;
+    max-width: 48%;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid var(--border);
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    flex-shrink: 0;
+  }
+  .status-dot.listening { background: var(--danger); box-shadow: 0 0 10px var(--danger); animation: pulseDot 1.1s infinite; }
+  .status-dot.thinking { background: var(--purple); box-shadow: 0 0 10px var(--purple); animation: pulseDot 0.9s infinite; }
+  .status-dot.speaking { background: var(--accent-2); box-shadow: 0 0 10px var(--accent-2); }
+  .status-dot.error { background: var(--warn); box-shadow: 0 0 10px var(--warn); }
+
+  @keyframes pulseDot {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.35); opacity: 0.65; }
+  }
+
+  .sub-pill {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .sub-pill.visible { display: inline-flex; }
+
+  .stop-btn {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: rgba(239, 68, 68, 0.2);
+    border: 1px solid rgba(239, 68, 68, 0.55);
+    color: #fecaca;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .stop-btn.visible { display: inline-flex; }
+  .stop-btn:active { transform: scale(0.95); }
+
+  /* Eva VTuber Card */
+  .eva-card {
+    position: relative;
+    width: 158px;
+    background: rgba(10, 15, 26, 0.92);
+    border: 2px solid var(--eva-border);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 0 22px rgba(34, 197, 94, 0.18), 0 8px 24px rgba(0, 0, 0, 0.6);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.12s ease;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .eva-card:active {
+    transform: scale(0.97);
+  }
+  .eva-card.speaking {
+    box-shadow: 0 0 26px rgba(56, 189, 248, 0.35), 0 8px 24px rgba(0, 0, 0, 0.6);
+  }
+
+  .eva-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 8px;
+    background: rgba(6, 10, 18, 0.92);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .eva-rec {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: #f8fafc;
+  }
+  .eva-rec-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #f43f5e;
+    box-shadow: 0 0 6px #f43f5e;
+  }
+  .eva-signal {
+    display: flex;
+    gap: 2px;
+    align-items: flex-end;
+    height: 8px;
+  }
+  .eva-signal span {
+    width: 3px;
+    height: 4px;
+    border-radius: 1px;
+    background: #38bdf8;
+    opacity: 0.75;
+  }
+  .eva-signal span:nth-child(2) { height: 6px; }
+  .eva-signal span:nth-child(3) { height: 8px; }
+  .eva-signal span:nth-child(4) { height: 5px; }
+
+  #evaCanvas {
+    display: block;
+    width: 100%;
+    height: 126px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    background: #0b1120;
+  }
+
+  .eva-card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 7px;
+    background: rgba(6, 10, 18, 0.94);
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .eva-emotion-badge {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #e2e8f0;
+    background: rgba(255, 255, 255, 0.07);
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .eva-pose-badge {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  /* Flexible middle spacer so chat sits nicely in lower half */
+  .stage-spacer {
+    flex: 1 1 auto;
+    min-height: 4px;
+    pointer-events: none;
+  }
+
+  /* Camera status badge — separate flex row above chat (no overlap!) */
+  .camera-banner-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-shrink: 0;
+    margin-bottom: 2px;
+  }
+  .camera-banner {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #94a3b8;
+    text-transform: uppercase;
+  }
+  .camera-banner .cam-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #64748b;
+  }
+  .camera-banner.on {
+    color: #bbf7d0;
+    border-color: rgba(34, 197, 94, 0.4);
+  }
+  .camera-banner.on .cam-dot {
+    background: #22c55e;
+    box-shadow: 0 0 8px #22c55e;
+  }
+
+  /* Live speech interim preview */
+  #interimBar {
+    display: none;
+    flex-shrink: 0;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px dashed rgba(56, 189, 248, 0.45);
+    font-size: 12.5px;
+    color: #bae6fd;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #interimBar.visible { display: block; }
+
+  /* Streamer Chat */
+  #chatLog {
+    flex: 0 1 44%;
+    min-height: 120px;
+    max-height: 46dvh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 4px 2px 6px;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    user-select: text;
+  }
+
+  .msg {
+    background: rgba(15, 23, 42, 0.84);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-left: 3px solid var(--muted);
+    border-radius: 12px;
+    padding: 9px 12px;
+    font-size: 13.5px;
+    line-height: 1.42;
+    color: var(--text);
+    word-break: break-word;
+    white-space: pre-wrap;
+    backdrop-filter: blur(8px);
+  }
+  .msg.user { border-left-color: var(--accent-2); background: rgba(14, 29, 48, 0.85); }
+  .msg.eva { border-left-color: var(--accent); background: rgba(12, 27, 25, 0.86); }
+  .msg.sys { border-left-color: var(--warn); background: rgba(34, 24, 12, 0.84); font-size: 12.5px; color: #fde68a; }
+
+  .msg-sender {
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    margin-right: 6px;
+  }
+  .msg.user .msg-sender { color: #38bdf8; }
+  .msg.eva .msg-sender { color: #4ade80; }
+  .msg.sys .msg-sender { color: #fbbf24; }
+
+  .msg-search-tag {
+    display: inline-block;
+    font-size: 11px;
+    margin-left: 5px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16);
+    color: #7dd3fc;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    vertical-align: middle;
+  }
+
+  .msg-action-link {
+    color: #4ade80;
+    text-decoration: underline;
+    font-weight: 700;
+    cursor: pointer;
+    margin-left: 4px;
+  }
+
+  /* Input Row */
+  .input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  #chatInput {
+    flex: 1;
+    height: 44px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: rgba(15, 23, 42, 0.9);
+    color: var(--text);
+    padding: 0 16px;
+    font-size: 14px;
+    outline: none;
+  }
+  #chatInput:focus {
+    border-color: var(--accent);
+  }
+  #chatInput::placeholder {
+    color: #64748b;
+  }
+
+  #sendBtn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: none;
+    background: var(--accent);
+    color: #052e16;
+    font-size: 18px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    box-shadow: 0 4px 14px rgba(34, 197, 94, 0.35);
+  }
+  #sendBtn:active { transform: scale(0.93); }
+
+  /* Bottom Controls */
+  .controls-bar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 7px;
+    flex-shrink: 0;
+  }
+
+  .ctrl-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    height: 54px;
+    border-radius: 14px;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    background: rgba(15, 23, 42, 0.9);
+    color: var(--text);
+    cursor: pointer;
+    padding: 4px 2px;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+  }
+  .ctrl-btn:active { transform: scale(0.95); }
+  .ctrl-btn .icon { font-size: 18px; line-height: 1; }
+  .ctrl-btn .label { font-size: 10.5px; font-weight: 600; color: #cbd5e1; white-space: nowrap; }
+
+  .ctrl-btn.active {
+    background: rgba(34, 197, 94, 0.18);
+    border-color: rgba(34, 197, 94, 0.7);
+  }
+  .ctrl-btn.active .label { color: #86efac; }
+
+  .ctrl-btn.active-danger {
+    background: rgba(239, 68, 68, 0.22);
+    border-color: rgba(239, 68, 68, 0.75);
+    box-shadow: 0 0 14px rgba(239, 68, 68, 0.25);
+  }
+  .ctrl-btn.active-danger .label { color: #fca5a5; }
+
+  .ctrl-btn.muted {
+    background: rgba(100, 116, 139, 0.18);
+    border-color: rgba(100, 116, 139, 0.4);
+    opacity: 0.72;
+  }
+
+  /* Settings Modal */
+  #settingsOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(2, 6, 14, 0.78);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 12px;
+  }
+  #settingsOverlay.open {
+    display: flex;
+  }
+
+  .settings-sheet {
+    width: 100%;
+    max-width: 520px;
+    max-height: 88dvh;
+    background: #0d1422;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+  }
+
+  .settings-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 16px;
+    background: #111b2e;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+    flex-shrink: 0;
+  }
+  .settings-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .settings-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .version-tag {
+    font-size: 11px;
+    font-weight: 700;
+    color: #4ade80;
+    background: rgba(34, 197, 94, 0.14);
+    border: 1px solid rgba(34, 197, 94, 0.35);
+    padding: 1px 7px;
+    border-radius: 999px;
+  }
+  .settings-sub {
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .close-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    background: rgba(30, 41, 59, 0.7);
+    color: #e2e8f0;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .settings-body {
+    overflow-y: auto;
+    padding: 14px 16px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .set-card {
+    background: #111a2b;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .set-section-title {
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #38bdf8;
+    margin-bottom: 2px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .field label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #cbd5e1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .field .val-pill {
+    color: #4ade80;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+  }
+  .field-hint {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+
+  .set-input, .set-select {
+    width: 100%;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    background: #090f1a;
+    color: #f8fafc;
+    padding: 0 12px;
+    font-size: 13.5px;
+    outline: none;
+  }
+  .set-input:focus, .set-select:focus {
+    border-color: #38bdf8;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .action-btn {
+    flex: 1;
+    min-height: 38px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(34, 197, 94, 0.45);
+    background: rgba(34, 197, 94, 0.16);
+    color: #bbf7d0;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+  .action-btn:active { transform: scale(0.98); }
+  .action-btn.blue {
+    border-color: rgba(56, 189, 248, 0.5);
+    background: rgba(56, 189, 248, 0.18);
+    color: #bae6fd;
+  }
+  .action-btn.danger {
+    border-color: rgba(239, 68, 68, 0.5);
+    background: rgba(239, 68, 68, 0.16);
+    color: #fecaca;
+  }
+
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .model-chip {
+    padding: 5px 9px;
+    border-radius: 8px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: #0b1322;
+    color: #cbd5e1;
+    font-size: 11.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    cursor: pointer;
+  }
+  .model-chip:active {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: #38bdf8;
+  }
+
+  /* Toggle switch */
+  .toggle-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .toggle-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .toggle-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #e2e8f0;
+  }
+  .toggle-desc {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.3;
+  }
+  .switch {
+    position: relative;
+    width: 44px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+  .switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .slider {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: #334155;
+    transition: 0.2s;
+    cursor: pointer;
+  }
+  .slider::before {
+    content: "";
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    left: 3px;
+    top: 3px;
+    border-radius: 50%;
+    background: #f8fafc;
+    transition: 0.2s;
+  }
+  .switch input:checked + .slider {
+    background: var(--accent);
+  }
+  .switch input:checked + .slider::before {
+    transform: translateX(20px);
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: #22c55e;
+  }
+
+  .live-status-box {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: #090f1a;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+  }
+  .live-status-text {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #94a3b8;
+  }
+  .live-status-text.ok { color: #4ade80; }
+  .live-status-text.err { color: #f87171; }
+  .live-status-text.connecting { color: #38bdf8; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<video id="cameraVideo" autoplay playsinline muted></video>
+<div id="videoScrim"></div>
+
+<div id="app">
+  <!-- Top stage -->
+  <div class="top-stage">
+    <div class="status-col">
+      <div class="status-pill">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">Готова к чату</span>
+      </div>
+      <div class="sub-pill" id="motionPill">Движение: <strong id="motionVal">0%</strong></div>
+      <button class="stop-btn" id="stopSpeakBtn" type="button">✋ Стоп</button>
+    </div>
+
+    <div class="eva-card" id="evaCard" title="Нажми, чтобы перебить Еву">
+      <div class="eva-card-header">
+        <div class="eva-rec"><span class="eva-rec-dot"></span><span>ЕВА</span></div>
+        <div class="eva-signal"><span></span><span></span><span></span><span></span></div>
+      </div>
+      <canvas id="evaCanvas" width="64" height="52"></canvas>
+      <div class="eva-card-footer">
+        <span class="eva-emotion-badge" id="emotionLabel">Спокойствие</span>
+        <span class="eva-pose-badge" id="poseLabel">#1</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="stage-spacer"></div>
+
+  <!-- Camera status banner (separate block, never overlaps chat) -->
+  <div class="camera-banner-row">
+    <div class="camera-banner" id="cameraBanner">
+      <span class="cam-dot"></span>
+      <span id="cameraBannerText">КАМЕРА ВЫКЛЮЧЕНА</span>
+    </div>
+  </div>
+
+  <!-- Live speech preview -->
+  <div id="interimBar"></div>
+
+  <!-- Streamer Chat -->
+  <div id="chatLog"></div>
+
+  <!-- Text Input -->
+  <div class="input-row">
+    <input id="chatInput" type="text" placeholder="Написать Еве в чат..." autocomplete="off" />
+    <button id="sendBtn" type="button" aria-label="Отправить">➤</button>
+  </div>
+
+  <!-- Bottom 5 Controls -->
+  <div class="controls-bar">
+    <button class="ctrl-btn" id="btnFrontCam" type="button">
+      <span class="icon">🤳</span>
+      <span class="label">Фронт</span>
+    </button>
+    <button class="ctrl-btn" id="btnBackCam" type="button">
+      <span class="icon">📷</span>
+      <span class="label">Основная</span>
+    </button>
+    <button class="ctrl-btn" id="btnMic" type="button">
+      <span class="icon">🎙️</span>
+      <span class="label">Микрофон</span>
+    </button>
+    <button class="ctrl-btn" id="btnMute" type="button">
+      <span class="icon" id="muteIcon">🔊</span>
+      <span class="label" id="muteLabel">Звук</span>
+    </button>
+    <button class="ctrl-btn" id="btnSettings" type="button">
+      <span class="icon">⚙️</span>
+      <span class="label">Настройки</span>
+    </button>
+  </div>
+</div>
+
+<!-- Settings Modal (strictly hidden on boot) -->
+<div id="settingsOverlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="settings-sheet" id="settingsSheet">
+    <div class="settings-header">
+      <div class="settings-title-wrap">
+        <div class="settings-title" id="settingsTitle">
+          ⚙️ Настройки Евы <span class="version-tag">v1.4.1</span>
+        </div>
+        <div class="settings-sub">Все изменения сохраняются автоматически</div>
+      </div>
+      <button class="close-btn" id="closeSettingsBtn" type="button" aria-label="Закрыть">✕</button>
+    </div>
+
+    <div class="settings-body">
+      <!-- API Key & Models -->
+      <div class="set-card">
+        <div class="set-section-title">🔑 API и режим работы</div>
+        <div class="field">
+          <label for="setApiKey">Google AI Studio API Key</label>
+          <input class="set-input" id="setApiKey" type="password" placeholder="AIza..." autocomplete="off" />
+          <div class="field-hint">Хранится локально в localStorage твоего браузера.</div>
+        </div>
+
+        <div class="btn-row">
+          <button class="action-btn" id="btnFetchModels" type="button">🔄 Загрузить доступные модели</button>
+        </div>
+        <div class="field-hint" id="modelsCacheInfo">Список моделей ещё не загружен — используются базовые значения.</div>
+
+        <div class="field">
+          <label for="setMode">Режим работы Евы</label>
+          <select class="set-select" id="setMode">
+            <option value="rest_browser">💬 REST + Браузерный голос</option>
+            <option value="rest_tts">🎙️ REST + ИИ-озвучка (Gemini TTS)</option>
+            <option value="live">⚡ Live API (WebSocket)</option>
+          </select>
+        </div>
+
+        <!-- REST Model Block -->
+        <div id="restSettingsBlock">
+          <div class="field" style="margin-bottom:8px;">
+            <label for="setRestModelSelect">REST-модель (чат + зрение)</label>
+            <select class="set-select" id="setRestModelSelect"></select>
+            <input class="set-input" id="setRestModel" type="text" placeholder="gemini-3.5-flash-lite" />
+          </div>
+          <div class="chip-row" style="margin-bottom:10px;">
+            <button class="model-chip" type="button" data-model="gemini-3.8-flash">gemini-3.8-flash</button>
+            <button class="model-chip" type="button" data-model="gemini-3.5-flash-lite">gemini-3.5-flash-lite</button>
+            <button class="model-chip" type="button" data-model="gemma-4-26b-a4b-it">gemma-4-26b-a4b-it</button>
+            <button class="model-chip" type="button" data-model="gemini-2.5-flash">gemini-2.5-flash</button>
+          </div>
+          <div class="field">
+            <label for="setThinkingMode">Режим размышлений (thinkingConfig)</label>
+            <select class="set-select" id="setThinkingMode">
+              <option value="off">Выкл (быстро)</option>
+              <option value="minimal">Минимальный</option>
+              <option value="default">Стандартный</option>
+            </select>
+            <div class="field-hint">Для Gemini 2.5/3/4 ускоряет ответы. При ошибке 400 автоматически повторяет запрос без него.</div>
+          </div>
+        </div>
+
+        <!-- TTS Block -->
+        <div id="ttsSettingsBlock" class="hidden">
+          <div class="field" style="margin-bottom:8px;">
+            <label for="setTtsModelSelect">TTS-модель (ИИ-озвучка)</label>
+            <select class="set-select" id="setTtsModelSelect"></select>
+            <input class="set-input" id="setTtsModel" type="text" placeholder="gemini-3.8-flash-lite-tts" />
+          </div>
+          <div class="field">
+            <label for="setTtsVoice">Голос Евы (ИИ-TTS)</label>
+            <select class="set-select" id="setTtsVoice">
+              <option value="Leda">Leda (звонкий женский)</option>
+              <option value="Aoede">Aoede (мягкий женский)</option>
+              <option value="Kore">Kore (уверенный женский)</option>
+              <option value="Zephyr">Zephyr (живой молодёжный)</option>
+              <option value="Puck">Puck (игривый)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Live API Block -->
+        <div id="liveSettingsBlock" class="hidden">
+          <div class="field" style="margin-bottom:8px;">
+            <label for="setLiveModelSelect">Live-модель (WebSocket)</label>
+            <select class="set-select" id="setLiveModelSelect"></select>
+            <input class="set-input" id="setLiveModel" type="text" placeholder="gemini-3.8-live" />
+          </div>
+          <div class="field" style="margin-bottom:8px;">
+            <label for="setLiveVoice">Голос Евы (Live)</label>
+            <select class="set-select" id="setLiveVoice">
+              <option value="Leda">Leda (звонкий женский)</option>
+              <option value="Aoede">Aoede (мягкий женский)</option>
+              <option value="Kore">Kore (уверенный женский)</option>
+              <option value="Zephyr">Zephyr (живой молодёжный)</option>
+              <option value="Puck">Puck (игривый)</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:8px;">
+            <label for="setLiveEndpoint">Live Endpoint</label>
+            <select class="set-select" id="setLiveEndpoint">
+              <option value="auto">Авто (v1beta → v1alpha)</option>
+              <option value="v1beta">Только v1beta</option>
+              <option value="v1alpha">Только v1alpha</option>
+            </select>
+          </div>
+          <div class="live-status-box">
+            <span class="live-status-text" id="liveStatusText">Статус: отключено</span>
+            <button class="action-btn blue" id="btnLiveConnect" type="button" style="flex:0 0 auto; padding:6px 14px;">Подключить</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search & Game Context -->
+      <div class="set-card">
+        <div class="set-section-title">🎮 Игровой напарник и поиск</div>
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <span class="toggle-title">🔍 Поиск в интернете (Google Search)</span>
+            <span class="toggle-desc">Помогает Еве гуглить гайды, банки, маршруты и факты. При 400 мягко откатится без поиска.</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setGoogleSearch" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="field">
+          <label for="setCurrentGame">🎮 Во что сейчас играю</label>
+          <input class="set-input" id="setCurrentGame" type="text" placeholder="Например: Stellar Blade" />
+          <div class="field-hint">Добавляется в системный промпт, чтобы Ева точнее понимала локации, боссов и коллекционки.</div>
+        </div>
+        <div class="field">
+          <label for="setSarcasm">😈 Уровень язвительности <span class="val-pill" id="sarcasmVal">3 / 5</span></label>
+          <input type="range" id="setSarcasm" min="1" max="5" step="1" value="3" />
+        </div>
+      </div>
+
+      <!-- Vision & Spontaneous comments -->
+      <div class="set-card">
+        <div class="set-section-title">👁️ Зрение и автокомментарии</div>
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <span class="toggle-title">Спонтанные комментарии по камере</span>
+            <span class="toggle-desc">Работают только когда включена одна из камер</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setAutoComment" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="field">
+          <label for="setPollInterval">Интервал проверки / кадров камеры <span class="val-pill" id="pollVal">6 сек</span></label>
+          <input type="range" id="setPollInterval" min="3" max="20" step="1" value="6" />
+        </div>
+        <div class="field">
+          <label for="setMotionThreshold">Порог движения для реакции <span class="val-pill" id="motionThreshVal">18%</span></label>
+          <input type="range" id="setMotionThreshold" min="5" max="50" step="1" value="18" />
+        </div>
+        <div class="field">
+          <label for="setSilenceTimeout">Пауза тишины для автокомментария <span class="val-pill" id="silenceVal">35 сек</span></label>
+          <input type="range" id="setSilenceTimeout" min="15" max="120" step="5" value="35" />
+        </div>
+      </div>
+
+      <!-- Voice, Buffer & System TTS -->
+      <div class="set-card">
+        <div class="set-section-title">🎙️ Голос, буфер и прерывание</div>
+        <div class="field">
+          <label for="setSpeechPause">Пауза тишины отправки (буфер) <span class="val-pill" id="speechPauseVal">1.8 сек</span></label>
+          <input type="range" id="setSpeechPause" min="0.8" max="4.0" step="0.2" value="1.8" />
+          <div class="field-hint">Защищает Яндекс.Браузер от отправки после первого слова и склеивает фразы без дублей.</div>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <span class="toggle-title">Голосовое перебивание</span>
+            <span class="toggle-desc">Лучше включать только в наушниках (без них динамик перебивает сам себя)</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setVoiceInterrupt" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <span class="toggle-title">Фразы-заглушки при ожидании</span>
+            <span class="toggle-desc">60 фирменных фраз Евы, пока API думает над ответом</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setFillers" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div id="browserTtsSettings">
+          <div class="field" style="margin-bottom:8px;">
+            <label for="setBrowserVoice">Системный голос браузера</label>
+            <select class="set-select" id="setBrowserVoice"></select>
+          </div>
+          <div class="field" style="margin-bottom:8px;">
+            <label for="setTtsRate">Скорость речи <span class="val-pill" id="ttsRateVal">1.08</span></label>
+            <input type="range" id="setTtsRate" min="0.7" max="1.5" step="0.02" value="1.08" />
+          </div>
+          <div class="field">
+            <label for="setTtsPitch">Высота тона <span class="val-pill" id="ttsPitchVal">1.06</span></label>
+            <input type="range" id="setTtsPitch" min="0.7" max="1.4" step="0.02" value="1.06" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Memory Reset -->
+      <div class="set-card">
+        <div class="set-section-title">🧠 Память и диагностика</div>
+        <div class="btn-row">
+          <button class="action-btn danger" id="btnClearMemory" type="button">🗑️ Очистить память диалога</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const APP_VERSION = 'v1.4.1';
+  const STORAGE_KEY = 'eva_vtuber_settings_v141';
+  const MODELS_CACHE_KEY = 'eva_vtuber_models_cache_v141';
+  const HISTORY_KEY = 'eva_vtuber_history_v141';
+
+  const EMOTION_META = {
+    calm:  { label: 'Спокойствие',  color: '#22c55e' },
+    smug:  { label: 'Ехидство',     color: '#10b981' },
+    shock: { label: 'Шок',          color: '#f97316' },
+    happy: { label: 'Восторг',      color: '#eab308' },
+    think: { label: 'Задумчивость', color: '#a855f7' },
+    bored: { label: 'Скука',        color: '#64748b' }
+  };
+
+  const DEFAULT_MODELS = {
+    rest: [
+      { id: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash Lite' },
+      { id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash' },
+      { id: 'gemma-4-26b-a4b-it', name: 'Gemma 4 26B A4B IT' },
+      { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash' },
+      { id: 'gemini-2.5-flash-lite', name: 'Gemini 2.5 Flash Lite' }
+    ],
+    tts: [
+      { id: 'gemini-3.8-flash-lite-tts', name: 'Gemini 3.8 Flash Lite TTS' },
+      { id: 'gemini-3.8-flash-tts', name: 'Gemini 3.8 Flash TTS' },
+      { id: 'gemini-2.5-flash-preview-tts', name: 'Gemini 2.5 Flash Preview TTS' }
+    ],
+    live: [
+      { id: 'gemini-3.8-live', name: 'Gemini 3.8 Live' },
+      { id: 'gemini-4-live', name: 'Gemini 4 Live' },
+      { id: 'gemini-2.5-flash-native-audio-latest', name: 'Gemini 2.5 Flash Native Audio' }
+    ]
+  };
+
+  // 60 in-character non-repeating fillers
+  const FILLERS = [
+    'Секунду, шевелю пиксельными извилинами.',
+    'Так, дай-ка прогрузить ответ.',
+    'Момент, проверяю базы знаний.',
+    'Погоди, сейчас выдам базу.',
+    'Ох, ладно, секундочку, думаю.',
+    'Минутку, кофе глотну и отвечу.',
+    'Ща, ща, не торопи стрим.',
+    'Хм, интересненько, дай пару секунд.',
+    'Так-так, копаюсь в памяти.',
+    'Подожди чуток, нейронка шуршит.',
+    'Секунду, собираю сарказм в кучу.',
+    'Так, не мешай, идёт процесс мышления.',
+    'Один момент, сейчас разберёмся.',
+    'Дай секунду, ищу нормальный ответ.',
+    'Погоди, пинг до космоса проходит.',
+    'Ага, услышала, сейчас сформулирую.',
+    'Секундочку, листаю гайды в голове.',
+    'Так, проверяю, где ты там застрял.',
+    'Подожди, у меня тут процессор греется.',
+    'Момент, не переключай канал.',
+    'Хм, дай-ка подумать, как помягче сказать.',
+    'Ща будет ответ, держи геймпад крепче.',
+    'Секунду, подгружаю текстуры мудрости.',
+    'Так-с, смотрю, что там по фактам.',
+    'Один миг, сейчас всё разложу по полкам.',
+    'Погоди, ищу самый короткий путь.',
+    'Угу, поняла тебя, пару секунд.',
+    'Дай мне мгновение, я ж не калькулятор.',
+    'Сейчас-сейчас, сервера шуршат.',
+    'Так, загружаю режим умной подруги.',
+    'Секундочку, сверяю координаты.',
+    'Подожди чуть-чуть, ответ уже в пути.',
+    'Хм, любопытный вопрос, дай миг.',
+    'Ща, кофейку хлебну и выдам вердикт.',
+    'Момент, сканирую инфополе.',
+    'Ага, секунду, подбираю слова.',
+    'Так, не спеши, я почти придумала.',
+    'Погоди, пробиваюсь сквозь облако.',
+    'Минуточку, навожу резкость.',
+    'Секунду, подключаю коллективный разум.',
+    'Так, дай сообразить без спойлеров.',
+    'Подожди, сейчас будет годная подсказка.',
+    'Хм, интересный поворот, секунду.',
+    'Ща всё проверю, не суетись.',
+    'Один момент, синхронизирую нейроны.',
+    'Так-так, что там у нас, секунду.',
+    'Погоди немного, грузится ответ.',
+    'Ага, слышу, дай пару мгновений.',
+    'Секундочку, разбираюсь в ситуации.',
+    'Так, сейчас прикину расклад.',
+    'Дай миг, вытаскиваю нужное из кэша.',
+    'Подожди, я уже почти в теме.',
+    'Хм, секунду, надо прицелиться.',
+    'Ща, не гони лошадей, отвечаю.',
+    'Момент, обрабатываю твой запрос.',
+    'Так, сверяюсь с картой в голове.',
+    'Секундочку, скоро всё будет.',
+    'Погоди, делаю умное лицо и думаю.',
+    'Угу, дай пару секунд на разгон.',
+    'Один миг, уже формулирую ответ.'
+  ];
+
+  const DEFAULT_SETTINGS = {
+    apiKey: '',
+    mode: 'rest_browser', // rest_browser | rest_tts | live
+    restModel: 'gemini-3.5-flash-lite',
+    thinkingMode: 'off', // off | minimal | default
+    ttsModel: 'gemini-3.8-flash-lite-tts',
+    ttsVoice: 'Leda',
+    liveModel: 'gemini-3.8-live',
+    liveVoice: 'Leda',
+    liveEndpoint: 'auto', // auto | v1beta | v1alpha
+    googleSearch: true,
+    currentGame: '',
+    sarcasm: 3,
+    autoComment: true,
+    pollInterval: 6,
+    motionThreshold: 18,
+    silenceTimeout: 35,
+    speechPause: 1.8,
+    voiceInterrupt: false,
+    fillers: true,
+    browserVoiceURI: '',
+    ttsRate: 1.08,
+    ttsPitch: 1.06
+  };
+
+  let settings = loadSettings();
+  let modelsCache = loadModelsCache();
+  let chatHistory = loadHistory();
+
+  // Runtime state
+  let currentEmotion = 'calm';
+  let currentPose = 1;
+  let isSpeaking = false;
+  let isThinking = false;
+  let isMuted = false;
+  let evaTapFlash = 0;
+  let lipSyncEnergy = 0;
+
+  // Camera state
+  let activeCamFacing = null; // 'user' | 'environment' | null
+  let cameraStream = null;
+  let prevFrameData = null;
+  let lastMotionPercent = 0;
+  let lastActivityTs = Date.now();
+  let visionTimer = null;
+  const offCanvas = document.createElement('canvas');
+  const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
+
+  // SpeechRecognition state (REST modes)
+  let micDesired = false;
+  let recognition = null;
+  let recogRunning = false;
+  let speechBuffer = '';
+  let sessionFinals = new Map();
+  let sessionCommitted = '';
+  let speechFlushTimer = null;
+  let restartRecogTimer = null;
+
+  // Audio playback / AudioContext unlock state (Fixes NotAllowedError on Android)
+  let sharedAudioCtx = null;
+  let primedAudioEl = null;
+  let activeTtsSource = null;
+  let activeTtsAbort = null;
+  let audioUnlocked = false;
+  let lastFillerIdx = -1;
+
+  // Live API WebSocket state
+  let liveWs = null;
+  let liveConnected = false;
+  let liveSetupDone = false;
+  let liveMicStream = null;
+  let liveMicSource = null;
+  let liveMicProcessor = null;
+  let liveFrameTimer = null;
+  let livePlaybackTime = 0;
+  let liveActiveSources = [];
+  let liveInputTextBuf = '';
+  let liveOutputTextBuf = '';
+  let liveOutputMsgEl = null;
+  let liveInputMsgEl = null;
+  let liveRetryState = null;
+
+  // DOM refs
+  const $ = (id) => document.getElementById(id);
+  const el = {};
+
+  function bindDom() {
+    [
+      'cameraVideo', 'statusDot', 'statusText', 'motionPill', 'motionVal', 'stopSpeakBtn',
+      'evaCard', 'evaCanvas', 'emotionLabel', 'poseLabel', 'cameraBanner', 'cameraBannerText',
+      'interimBar', 'chatLog', 'chatInput', 'sendBtn',
+      'btnFrontCam', 'btnBackCam', 'btnMic', 'btnMute', 'muteIcon', 'muteLabel', 'btnSettings',
+      'settingsOverlay', 'settingsSheet', 'closeSettingsBtn',
+      'setApiKey', 'btnFetchModels', 'modelsCacheInfo', 'setMode',
+      'restSettingsBlock', 'setRestModelSelect', 'setRestModel', 'setThinkingMode',
+      'ttsSettingsBlock', 'setTtsModelSelect', 'setTtsModel', 'setTtsVoice',
+      'liveSettingsBlock', 'setLiveModelSelect', 'setLiveModel', 'setLiveVoice', 'setLiveEndpoint',
+      'liveStatusText', 'btnLiveConnect',
+      'setGoogleSearch', 'setCurrentGame', 'setSarcasm', 'sarcasmVal',
+      'setAutoComment', 'setPollInterval', 'pollVal', 'setMotionThreshold', 'motionThreshVal',
+      'setSilenceTimeout', 'silenceVal',
+      'setSpeechPause', 'speechPauseVal', 'setVoiceInterrupt', 'setFillers',
+      'browserTtsSettings', 'setBrowserVoice', 'setTtsRate', 'ttsRateVal', 'setTtsPitch', 'ttsPitchVal',
+      'btnClearMemory'
+    ].forEach((id) => { el[id] = $(id); });
+  }
+
+  /* ================== STORAGE ================== */
+  function loadSettings() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return { ...DEFAULT_SETTINGS };
+      return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    } catch {
+      return { ...DEFAULT_SETTINGS };
+    }
+  }
+
+  function saveSettings() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch {}
+  }
+
+  function loadModelsCache() {
+    try {
+      const raw = localStorage.getItem(MODELS_CACHE_KEY);
+      if (!raw) return { updatedAt: null, ...DEFAULT_MODELS };
+      const parsed = JSON.parse(raw);
+      return {
+        updatedAt: parsed.updatedAt || null,
+        rest: Array.isArray(parsed.rest) && parsed.rest.length ? parsed.rest : DEFAULT_MODELS.rest,
+        tts: Array.isArray(parsed.tts) && parsed.tts.length ? parsed.tts : DEFAULT_MODELS.tts,
+        live: Array.isArray(parsed.live) && parsed.live.length ? parsed.live : DEFAULT_MODELS.live
+      };
+    } catch {
+      return { updatedAt: null, ...DEFAULT_MODELS };
+    }
+  }
+
+  function saveModelsCache() {
+    try { localStorage.setItem(MODELS_CACHE_KEY, JSON.stringify(modelsCache)); } catch {}
+  }
+
+  function loadHistory() {
+    try {
+      const raw = localStorage.getItem(HISTORY_KEY);
+      if (!raw) return [];
+      const arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr.slice(-24) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveHistory() {
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(chatHistory.slice(-24))); } catch {}
+  }
+
+  /* ================== AUDIO UNLOCK (Fixes NotAllowedError) ================== */
+  function ensureAudioContext() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!sharedAudioCtx) {
+      sharedAudioCtx = new AC();
+    }
+    if (sharedAudioCtx.state === 'suspended') {
+      sharedAudioCtx.resume().catch(() => {});
+    }
+    return sharedAudioCtx;
+  }
+
+  function unlockAudio() {
+    try {
+      const ctx = ensureAudioContext();
+      if (ctx) {
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        // Play a 1-sample silent buffer synchronously within the user gesture
+        const buf = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.start(0);
+      }
+      if (!primedAudioEl) {
+        primedAudioEl = new Audio();
+        primedAudioEl.setAttribute('playsinline', '');
+        // Tiny valid silent WAV
+        primedAudioEl.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+      }
+      if (!audioUnlocked) {
+        const p = primedAudioEl.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            primedAudioEl.pause();
+            primedAudioEl.currentTime = 0;
+            audioUnlocked = true;
+          }).catch(() => {});
+        } else {
+          audioUnlocked = true;
+        }
+      }
+    } catch {}
+  }
+
+  /* ================== UI & CHAT HELPERS ================== */
+  function setStatus(text, state = 'ready') {
+    el.statusText.textContent = text;
+    el.statusDot.className = 'status-dot' + (state !== 'ready' ? ' ' + state : '');
+  }
+
+  function setEmotion(emo, pose = null) {
+    if (!EMOTION_META[emo]) emo = 'calm';
+    currentEmotion = emo;
+    currentPose = pose || (Math.floor(Math.random() * 5) + 1);
+    const meta = EMOTION_META[emo];
+    el.emotionLabel.textContent = meta.label;
+    el.poseLabel.textContent = '#' + currentPose;
+    document.documentElement.style.setProperty('--eva-border', meta.color);
+  }
+
+  function appendMsg(role, text, opts = {}) {
+    const div = document.createElement('div');
+    div.className = 'msg ' + role;
+
+    const sender = document.createElement('span');
+    sender.className = 'msg-sender';
+    sender.textContent = role === 'user' ? 'ТЫ:' : role === 'eva' ? 'ЕВА:' : 'СИСТЕМА:';
+    div.appendChild(sender);
+
+    const body = document.createElement('span');
+    body.className = 'msg-body';
+    body.textContent = text;
+    div.appendChild(body);
+
+    if (opts.grounded) {
+      const badge = document.createElement('span');
+      badge.className = 'msg-search-tag';
+      badge.textContent = '🔍 поиск';
+      div.appendChild(badge);
+    }
+
+    if (opts.actionLabel && typeof opts.onAction === 'function') {
+      const link = document.createElement('span');
+      link.className = 'msg-action-link';
+      link.textContent = opts.actionLabel;
+      link.addEventListener('click', (e) => {
+        e.stopPropagation();
+        unlockAudio();
+        opts.onAction();
+      });
+      div.appendChild(link);
+    }
+
+    el.chatLog.appendChild(div);
+    while (el.chatLog.children.length > 80) {
+      el.chatLog.removeChild(el.chatLog.firstChild);
+    }
+    el.chatLog.scrollTop = el.chatLog.scrollHeight;
+    return div;
+  }
+
+  function updateSpeakingUI(speaking) {
+    isSpeaking = speaking;
+    el.evaCard.classList.toggle('speaking', speaking);
+    el.stopSpeakBtn.classList.toggle('visible', speaking);
+    if (speaking) {
+      setStatus('Ева говорит', 'speaking');
+    } else if (liveConnected) {
+      setStatus('Live активен', 'ready');
+    } else if (micDesired) {
+      setStatus('Слушаю тебя...', 'listening');
+    } else if (isThinking) {
+      setStatus('Ева думает...', 'thinking');
+    } else {
+      setStatus('Готова к чату', 'ready');
+    }
+  }
+
+  /* ================== PIXEL-ART EVA ENGINE (6 emotions × 5 poses = 30) ================== */
+  let blinkTimer = 0;
+  let isBlinking = false;
+  let animTick = 0;
+
+  function drawEvaFrame(ts) {
+    animTick = ts * 0.001;
+    const canvas = el.evaCanvas;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;  // 64
+    const H = canvas.height; // 52
+
+    // Blink logic
+    if (ts > blinkTimer) {
+      if (!isBlinking) {
+        isBlinking = true;
+        blinkTimer = ts + 110 + Math.random() * 60;
+      } else {
+        isBlinking = false;
+        blinkTimer = ts + 2200 + Math.random() * 3400;
+      }
+    }
+
+    // Background streamer room
+    ctx.fillStyle = '#0c1222';
+    ctx.fillRect(0, 0, W, H);
+
+    // Neon wall strip
+    ctx.fillStyle = '#18223a';
+    ctx.fillRect(0, 0, W, 16);
+    ctx.fillStyle = EMOTION_META[currentEmotion]?.color || '#22c55e';
+    ctx.fillRect(0, 14, W, 1);
+    ctx.fillStyle = '#ec4899';
+    ctx.fillRect(0, 15, W, 1);
+
+    // Shelf / wall decor left
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(4, 6, 12, 2);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(6, 4, 3, 2);
+    ctx.fillStyle = '#f43f5e';
+    ctx.fillRect(10, 3, 2, 3);
+
+    // Animated equalizer bars top-right
+    const eqColors = ['#f97316', '#eab308', '#38bdf8', '#22c55e'];
+    for (let i = 0; i < 4; i++) {
+      const baseH = isSpeaking ? (3 + Math.floor(Math.abs(Math.sin(animTick * 10 + i * 1.4)) * 5)) : (2 + Math.floor((Math.sin(animTick * 2 + i) + 1) * 1.5));
+      ctx.fillStyle = eqColors[i];
+      ctx.fillRect(48 + i * 3, 10 - baseH, 2, baseH);
+    }
+
+    // Pose offsets (5 poses per emotion)
+    const poseOffsets = [
+      { hx: 0,  hy: 0,  tilt: 0 },
+      { hx: -1, hy: 0,  tilt: -1 },
+      { hx: 1,  hy: 0,  tilt: 1 },
+      { hx: 0,  hy: -1, tilt: 0 },
+      { hx: 0,  hy: 1,  tilt: 0 }
+    ];
+    const po = poseOffsets[(currentPose - 1) % 5];
+
+    // Breathing
+    const breathY = Math.sin(animTick * 2.4) > 0.35 ? 1 : 0;
+    const headX = 22 + po.hx;
+    const headY = 12 + po.hy + (breathY ? 0 : 0);
+    const bodyY = 30 + breathY;
+
+    // Back hair (dark ginger/auburn)
+    ctx.fillStyle = '#8a2c12';
+    ctx.fillRect(headX - 3, headY + 2, 26, 22);
+    ctx.fillStyle = '#a83816';
+    ctx.fillRect(headX - 2, headY + 1, 24, 18);
+
+    // Oversized dark-green hoodie
+    ctx.fillStyle = '#14532d';
+    ctx.fillRect(16 + po.hx, bodyY, 32, 16);
+    ctx.fillStyle = '#166534';
+    ctx.fillRect(19 + po.hx, bodyY + 1, 26, 14);
+    // Hoodie collar & cords
+    ctx.fillStyle = '#0f3d21';
+    ctx.fillRect(26 + po.hx, bodyY, 12, 4);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(28 + po.hx, bodyY + 3, 1, 7);
+    ctx.fillRect(35 + po.hx, bodyY + 3, 1, 7);
+    ctx.fillStyle = '#22c55e';
+    ctx.fillRect(28 + po.hx, bodyY + 10, 1, 1);
+    ctx.fillRect(35 + po.hx, bodyY + 10, 1, 1);
+
+    // Pose hand variations (#2 chin rest / #4 wave / #5 lean)
+    if (currentPose === 2 || currentEmotion === 'think') {
+      ctx.fillStyle = '#f8c8a8';
+      ctx.fillRect(headX + 4, bodyY + 1, 4, 3);
+    } else if (currentPose === 4 && (currentEmotion === 'happy' || currentEmotion === 'smug')) {
+      ctx.fillStyle = '#166534';
+      ctx.fillRect(46, bodyY - 2, 5, 8);
+      ctx.fillStyle = '#f8c8a8';
+      ctx.fillRect(47, bodyY - 5, 4, 3);
+    }
+
+    // Neck
+    ctx.fillStyle = '#e5ae8a';
+    ctx.fillRect(headX + 8, headY + 17, 4, 3);
+
+    // Headphones headband
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(headX - 2, headY - 2, 24, 3);
+    ctx.fillStyle = '#f97316';
+    ctx.fillRect(headX + 2, headY - 2, 16, 1);
+
+    // Face
+    ctx.fillStyle = '#fcd5b5';
+    ctx.fillRect(headX + 2, headY + 3, 16, 14);
+    // Subtle cheek blush
+    ctx.fillStyle = '#f4a29e';
+    ctx.fillRect(headX + 3, headY + 11, 2, 1);
+    ctx.fillRect(headX + 15, headY + 11, 2, 1);
+
+    // Hair bangs & side locks
+    ctx.fillStyle = '#c2410c';
+    ctx.fillRect(headX, headY, 20, 5);
+    ctx.fillRect(headX, headY + 5, 3, 14);
+    ctx.fillRect(headX + 17, headY + 5, 3, 14);
+    // Bangs fringe
+    ctx.fillRect(headX + 3, headY + 4, 4, 2);
+    ctx.fillRect(headX + 9, headY + 4, 3, 3);
+    ctx.fillRect(headX + 14, headY + 4, 3, 2);
+    // Hair highlight
+    ctx.fillStyle = '#ea580c';
+    ctx.fillRect(headX + 3, headY + 1, 5, 1);
+    ctx.fillRect(headX + 12, headY + 1, 4, 1);
+
+    // Headphones earcups + neon accent
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(headX - 3, headY + 6, 3, 9);
+    ctx.fillRect(headX + 20, headY + 6, 3, 9);
+    ctx.fillStyle = '#f97316';
+    ctx.fillRect(headX - 2, headY + 8, 1, 5);
+    ctx.fillRect(headX + 21, headY + 8, 1, 5);
+
+    // Eyes (heterochromia: left = green, right = blue)
+    const eyeY = headY + 8;
+    const leftEyeX = headX + 4;
+    const rightEyeX = headX + 12;
+
+    if (isBlinking || (currentEmotion === 'happy' && currentPose % 2 === 0)) {
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(leftEyeX, eyeY + 1, 4, 1);
+      ctx.fillRect(rightEyeX, eyeY + 1, 4, 1);
+    } else {
+      // Sclera
+      ctx.fillStyle = '#ffffff';
+      const eyeH = currentEmotion === 'shock' ? 4 : (currentEmotion === 'bored' || currentEmotion === 'smug') ? 2 : 3;
+      ctx.fillRect(leftEyeX, eyeY, 4, eyeH);
+      ctx.fillRect(rightEyeX, eyeY, 4, eyeH);
+
+      // Irises (green left, blue right)
+      const lookShift = currentEmotion === 'think' ? 1 : (currentPose === 2 ? -1 : currentPose === 3 ? 1 : 0);
+      const lx = Math.max(leftEyeX, Math.min(leftEyeX + 2, leftEyeX + 1 + lookShift));
+      const rx = Math.max(rightEyeX, Math.min(rightEyeX + 2, rightEyeX + 1 + lookShift));
+
+      ctx.fillStyle = '#22c55e'; // green
+      ctx.fillRect(lx, eyeY, 2, eyeH);
+      ctx.fillStyle = '#38bdf8'; // blue
+      ctx.fillRect(rx, eyeY, 2, eyeH);
+
+      // Eyelids for smug / bored
+      if (currentEmotion === 'bored' || currentEmotion === 'smug') {
+        ctx.fillStyle = '#c2410c';
+        ctx.fillRect(leftEyeX, eyeY - 1, 4, 1);
+        ctx.fillRect(rightEyeX, eyeY - 1, 4, 1);
+      }
+      // Raised brows for shock
+      if (currentEmotion === 'shock') {
+        ctx.fillStyle = '#7c2d12';
+        ctx.fillRect(leftEyeX, eyeY - 2, 4, 1);
+        ctx.fillRect(rightEyeX, eyeY - 2, 4, 1);
+      }
+    }
+
+    // Mouth + lip-sync
+    const mx = headX + 8;
+    const my = headY + 13;
+    const talkOpen = isSpeaking && (lipSyncEnergy > 0.08 || Math.sin(animTick * 18) > -0.15);
+
+    if (talkOpen) {
+      ctx.fillStyle = '#7f1d1d';
+      const mh = (lipSyncEnergy > 0.25 || Math.sin(animTick * 24) > 0.4) ? 3 : 2;
+      ctx.fillRect(mx, my, 4, mh);
+      ctx.fillStyle = '#fca5a5';
+      ctx.fillRect(mx + 1, my + mh - 1, 2, 1);
+    } else if (currentEmotion === 'shock') {
+      ctx.fillStyle = '#7f1d1d';
+      ctx.fillRect(mx + 1, my, 2, 2);
+    } else if (currentEmotion === 'happy') {
+      ctx.fillStyle = '#991b1b';
+      ctx.fillRect(mx, my, 4, 1);
+      ctx.fillRect(mx + 1, my + 1, 2, 1);
+    } else if (currentEmotion === 'smug') {
+      ctx.fillStyle = '#7c2d12';
+      ctx.fillRect(mx, my + 1, 3, 1);
+      ctx.fillRect(mx + 3, my, 2, 1);
+    } else if (currentEmotion === 'think') {
+      ctx.fillStyle = '#7c2d12';
+      ctx.fillRect(mx + 1, my + 1, 2, 1);
+    } else {
+      ctx.fillStyle = '#7c2d12';
+      ctx.fillRect(mx, my + 1, 4, 1);
+    }
+
+    // Headset boom mic
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(headX - 1, headY + 13, 6, 1);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(headX + 5, headY + 13, 2, 2);
+
+    // Desk foreground
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(0, 44, W, 8);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(0, 44, W, 1);
+
+    // Coffee mug on left with procedural rising steam
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(5, 38, 7, 7);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(12, 40, 2, 3);
+    ctx.fillStyle = '#22c55e';
+    ctx.fillRect(7, 40, 3, 3);
+    // Steam pixels
+    const steamPhase = Math.floor(animTick * 4) % 4;
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.55)';
+    ctx.fillRect(7 + (steamPhase % 2), 35 - steamPhase, 1, 2);
+    ctx.fillRect(10 - (steamPhase % 2), 34 - ((steamPhase + 2) % 4), 1, 2);
+
+    // Gamepad on right
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(49, 41, 11, 5);
+    ctx.fillRect(48, 43, 3, 4);
+    ctx.fillRect(58, 43, 3, 4);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(50, 43, 2, 1);
+    ctx.fillStyle = '#22c55e';
+    ctx.fillRect(57, 42, 1, 1);
+    ctx.fillStyle = '#f43f5e';
+    ctx.fillRect(58, 43, 1, 1);
+
+    // Tap feedback flash
+    if (evaTapFlash > 0) {
+      ctx.fillStyle = `rgba(255,255,255,${evaTapFlash * 0.35})`;
+      ctx.fillRect(0, 0, W, H);
+      evaTapFlash = Math.max(0, evaTapFlash - 0.08);
+    }
+
+    requestAnimationFrame(drawEvaFrame);
+  }
+
+  /* ================== CAMERA & MOTION DETECTION ================== */
+  async function toggleCamera(facing) {
+    unlockAudio();
+    if (activeCamFacing === facing) {
+      stopCamera();
+      return;
+    }
+    stopCamera();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 } },
+        audio: false
+      });
+      cameraStream = stream;
+      activeCamFacing = facing;
+      el.cameraVideo.srcObject = stream;
+      el.cameraVideo.classList.add('active');
+      el.cameraVideo.classList.toggle('mirror', facing === 'user');
+      await el.cameraVideo.play().catch(() => {});
+
+      el.btnFrontCam.classList.toggle('active', facing === 'user');
+      el.btnBackCam.classList.toggle('active', facing === 'environment');
+      el.cameraBanner.classList.add('on');
+      el.cameraBannerText.textContent = facing === 'user' ? 'ФРОНТАЛЬНАЯ КАМЕРА' : 'ОСНОВНАЯ КАМЕРА';
+      el.motionPill.classList.add('visible');
+      prevFrameData = null;
+      lastActivityTs = Date.now();
+      startVisionLoop();
+    } catch (err) {
+      appendMsg('sys', `Нет доступа к камере (${err.name || 'ошибка'}). Разреши доступ в браузере (на Android нужен HTTPS).`);
+      stopCamera();
+    }
+  }
+
+  function stopCamera() {
+    if (visionTimer) { clearInterval(visionTimer); visionTimer = null; }
+    if (cameraStream) {
+      cameraStream.getTracks().forEach((t) => t.stop());
+      cameraStream = null;
+    }
+    activeCamFacing = null;
+    prevFrameData = null;
+    el.cameraVideo.srcObject = null;
+    el.cameraVideo.classList.remove('active', 'mirror');
+    el.btnFrontCam.classList.remove('active');
+    el.btnBackCam.classList.remove('active');
+    el.cameraBanner.classList.remove('on');
+    el.cameraBannerText.textContent = 'КАМЕРА ВЫКЛЮЧЕНА';
+    el.motionPill.classList.remove('visible');
+  }
+
+  function captureCameraFrameBase64(maxW = 512, quality = 0.72) {
+    if (!cameraStream || !el.cameraVideo.videoWidth) return null;
+    const vw = el.cameraVideo.videoWidth;
+    const vh = el.cameraVideo.videoHeight;
+    const scale = Math.min(1, maxW / vw);
+    offCanvas.width = Math.round(vw * scale);
+    offCanvas.height = Math.round(vh * scale);
+    offCtx.drawImage(el.cameraVideo, 0, 0, offCanvas.width, offCanvas.height);
+    const dataUrl = offCanvas.toDataURL('image/jpeg', quality);
+    return dataUrl.split(',')[1] || null;
+  }
+
+  function computeMotionPercent() {
+    if (!cameraStream || !el.cameraVideo.videoWidth) return 0;
+    const w = 64, h = 48;
+    offCanvas.width = w;
+    offCanvas.height = h;
+    offCtx.drawImage(el.cameraVideo, 0, 0, w, h);
+    const curr = offCtx.getImageData(0, 0, w, h).data;
+    if (!prevFrameData || prevFrameData.length !== curr.length) {
+      prevFrameData = new Uint8ClampedArray(curr);
+      return 0;
+    }
+    let changed = 0;
+    const total = w * h;
+    for (let i = 0; i < curr.length; i += 4) {
+      const diff = (Math.abs(curr[i] - prevFrameData[i]) + Math.abs(curr[i + 1] - prevFrameData[i + 1]) + Math.abs(curr[i + 2] - prevFrameData[i + 2])) / 3;
+      if (diff > 24) changed++;
+    }
+    prevFrameData.set(curr);
+    return Math.round((changed / total) * 100);
+  }
+
+  function startVisionLoop() {
+    if (visionTimer) clearInterval(visionTimer);
+    const ms = Math.max(2000, (Number(settings.pollInterval) || 6) * 1000);
+    visionTimer = setInterval(() => {
+      if (!cameraStream) return;
+      const pct = computeMotionPercent();
+      lastMotionPercent = pct;
+      el.motionVal.textContent = pct + '%';
+
+      if (settings.mode === 'live') {
+        if (liveConnected && liveSetupDone) {
+          sendLiveCameraFrame();
+        }
+        return;
+      }
+
+      if (!settings.autoComment || !settings.apiKey || isThinking || isSpeaking) return;
+      const now = Date.now();
+      const silenceMs = (Number(settings.silenceTimeout) || 35) * 1000;
+      const motionTrigger = pct >= (Number(settings.motionThreshold) || 18);
+      const silenceTrigger = (now - lastActivityTs) >= silenceMs;
+
+      if (motionTrigger || silenceTrigger) {
+        lastActivityTs = now;
+        const reason = motionTrigger
+          ? `[Спонтанный комментарий: в кадре камеры заметное движение (${pct}%). Коротко и живо прокомментируй, что видишь.]`
+          : `[Спонтанный комментарий: пользователь молчит уже давно. Коротко прокомментируй обстановку в кадре камеры.]`;
+        sendRestTurn(reason, { spontaneous: true });
+      }
+    }, ms);
+  }
+
+  /* ================== SMART TRANSCRIPT MERGE (Fixes Yandex duplicate words) ================== */
+  function normalizeWords(str) {
+    return String(str || '')
+      .toLowerCase()
+      .replace(/[.,!?;:«»"()—\-]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .split(' ')
+      .filter(Boolean);
+  }
+
+  function mergeTranscriptSmart(base, incoming) {
+    const a = String(base || '').trim();
+    const b = String(incoming || '').trim();
+    if (!a) return b;
+    if (!b) return a;
+
+    const aLow = a.toLowerCase();
+    const bLow = b.toLowerCase();
+    if (aLow === bLow) return a;
+    // If incoming extends base from the start -> replace base!
+    if (bLow.startsWith(aLow)) return b;
+    // If base already ends with incoming -> keep base
+    if (aLow.endsWith(bLow)) return a;
+
+    const aWords = normalizeWords(a);
+    const bWords = normalizeWords(b);
+    if (!aWords.length) return b;
+    if (!bWords.length) return a;
+
+    // Prefix word check (ignoring punctuation differences)
+    if (bWords.length >= aWords.length) {
+      let allMatch = true;
+      for (let i = 0; i < aWords.length; i++) {
+        if (aWords[i] !== bWords[i]) { allMatch = false; break; }
+      }
+      if (allMatch) return b;
+    }
+
+    // Suffix-prefix overlap check
+    const rawBWords = b.split(/\s+/);
+    const maxOverlap = Math.min(aWords.length, bWords.length);
+    for (let k = maxOverlap; k >= 1; k--) {
+      let match = true;
+      for (let i = 0; i < k; i++) {
+        if (aWords[aWords.length - k + i] !== bWords[i]) {
+          match = false;
+          break;
+        }
+      }
+      if (match) {
+        const tail = rawBWords.slice(k).join(' ');
+        return tail ? (a + ' ' + tail) : a;
+      }
+    }
+
+    return a + ' ' + b;
+  }
+
+  /* ================== SPEECH RECOGNITION (REST MODES) ================== */
+  function toggleMic() {
+    unlockAudio();
+    if (settings.mode === 'live') {
+      if (micDesired) {
+        stopLiveMic();
+        micDesired = false;
+        el.btnMic.classList.remove('active-danger');
+        setStatus(liveConnected ? 'Live активен' : 'Готова к чату', 'ready');
+      } else {
+        micDesired = true;
+        el.btnMic.classList.add('active-danger');
+        if (!liveConnected) {
+          connectLiveApi().then(() => {
+            if (liveConnected) startLiveMic();
+          });
+        } else {
+          startLiveMic();
+        }
+      }
+      return;
+    }
+
+    if (micDesired) {
+      stopRestMic();
+      appendMsg('sys', 'Микрофон выключен.');
+    } else {
+      startRestMic();
+    }
+  }
+
+  function startRestMic() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      appendMsg('sys', 'Браузер не поддерживает SpeechRecognition. Попробуй Chrome, Яндекс.Браузер или режим Live API.');
+      return;
+    }
+    micDesired = true;
+    el.btnMic.classList.add('active-danger');
+    setStatus('Слушаю тебя...', 'listening');
+    appendMsg('sys', 'Микрофон включён — говори в любой момент.');
+    launchRecognitionInstance();
+  }
+
+  function stopRestMic() {
+    micDesired = false;
+    el.btnMic.classList.remove('active-danger');
+    clearTimeout(speechFlushTimer);
+    clearTimeout(restartRecogTimer);
+    speechBuffer = '';
+    sessionCommitted = '';
+    sessionFinals.clear();
+    el.interimBar.classList.remove('visible');
+    el.interimBar.textContent = '';
+    if (recognition) {
+      try { recognition.onend = null; recognition.abort(); } catch {}
+      recognition = null;
+    }
+    recogRunning = false;
+    updateSpeakingUI(isSpeaking);
+  }
+
+  function launchRecognitionInstance() {
+    if (!micDesired || recogRunning) return;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return;
+
+    sessionFinals = new Map();
+    const rec = new SR();
+    rec.lang = 'ru-RU';
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+
+    rec.onstart = () => {
+      recogRunning = true;
+      if (!isSpeaking && !isThinking) setStatus('Слушаю тебя...', 'listening');
+    };
+
+    rec.onresult = (event) => {
+      // Ignore self-audio when Eva speaks unless voiceInterrupt is enabled
+      if (isSpeaking && !settings.voiceInterrupt) return;
+
+      let interimStr = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const res = event.results[i];
+        const txt = (res[0] && res[0].transcript) ? res[0].transcript.trim() : '';
+        if (!txt) continue;
+
+        if (isSpeaking && settings.voiceInterrupt && txt.length >= 2) {
+          stopAllSpeech();
+        }
+
+        if (res.isFinal) {
+          sessionFinals.set(i, txt);
+        } else {
+          interimStr = mergeTranscriptSmart(interimStr, txt);
+        }
+      }
+
+      // Rebuild current session finals in index order with smart dedup
+      let sessionText = '';
+      const sortedIdx = Array.from(sessionFinals.keys()).sort((a, b) => a - b);
+      for (const idx of sortedIdx) {
+        sessionText = mergeTranscriptSmart(sessionText, sessionFinals.get(idx));
+      }
+
+      const combined = mergeTranscriptSmart(sessionCommitted, sessionText);
+      speechBuffer = combined;
+
+      const preview = mergeTranscriptSmart(combined, interimStr);
+      if (preview) {
+        el.interimBar.textContent = '🎙️ ' + preview;
+        el.interimBar.classList.add('visible');
+        scheduleSpeechFlush();
+      }
+    };
+
+    rec.onerror = (event) => {
+      const code = event.error;
+      if (code === 'not-allowed' || code === 'service-not-allowed') {
+        appendMsg('sys', 'Нет доступа к микрофону. Разреши доступ в браузере (на Android нужен HTTPS).');
+        stopRestMic();
+        return;
+      }
+      if (code === 'audio-capture') {
+        appendMsg('sys', 'Микрофон не найден или занят другим приложением.');
+        stopRestMic();
+      }
+    };
+
+    rec.onend = () => {
+      recogRunning = false;
+      if (speechBuffer) {
+        sessionCommitted = speechBuffer;
+      }
+      if (micDesired) {
+        clearTimeout(restartRecogTimer);
+        restartRecogTimer = setTimeout(() => {
+          if (micDesired && !recogRunning) launchRecognitionInstance();
+        }, 220);
+      }
+    };
+
+    recognition = rec;
+    try {
+      rec.start();
+    } catch {
+      recogRunning = false;
+    }
+  }
+
+  function scheduleSpeechFlush() {
+    clearTimeout(speechFlushTimer);
+    const delayMs = Math.max(700, Math.round((Number(settings.speechPause) || 1.8) * 1000));
+    speechFlushTimer = setTimeout(() => {
+      const finalPhrase = (speechBuffer || el.interimBar.textContent.replace(/^🎙️\s*/, '')).trim();
+      speechBuffer = '';
+      sessionCommitted = '';
+      sessionFinals.clear();
+      el.interimBar.classList.remove('visible');
+      el.interimBar.textContent = '';
+
+      if (finalPhrase) {
+        handleUserText(finalPhrase);
+      }
+    }, delayMs);
+  }
+
+  /* ================== SYSTEM PROMPT & PARSER (v1.4.1) ================== */
+  function buildSystemPrompt() {
+    const sarcasmLevels = {
+      1: 'Дружелюбная, лёгкая ирония без колкостей.',
+      2: 'Остроумная и немного подкалывающая подруга.',
+      3: 'Язвительная, харизматичная подруга-гик с живым юмором.',
+      4: 'Острая на язык, саркастичная геймерша, но по-свойски добрая.',
+      5: 'Максимально дерзкий и язвительный стрим-напарник (без оскорблений и грубости).'
+    };
+    const gameLine = settings.currentGame && settings.currentGame.trim()
+      ? `\nСейчас пользователь играет в: «${settings.currentGame.trim()}». Учитывай эту игру в подсказках и поисковых запросах.`
+      : '';
+
+    return [
+      'Ты — Ева, живая VTuber-напарница и подруга-гик.',
+      `Характер: ${sarcasmLevels[settings.sarcasm] || sarcasmLevels[3]}`,
+      'Говори естественно, по-русски, разговорно, без канцеляризмов и роботизированных клише. Не используй эмодзи и markdown-разметку (никаких звёздочек, решёток и списков).',
+      'ПРАВИЛО ТОЛКОВОГО НАПАРНИКА: если пользователь задаёт конкретный вопрос по игре (прохождение, босс, коллекционные банки, маршрут, секрет, билд) или спрашивает факт/актуальную информацию — СНАЧАЛА дай точный, конкретный и полезный ответ (3–5 предложений, опираясь на поиск в интернете при необходимости), а фирменный сарказм используй как живую подачу, но НИКОГДА не уходи от ответа пустыми шутками.',
+      'Для обычной болтовни или комментария камеры отвечай коротко — 1–3 живых предложения.',
+      'ФОРМАТ ОТВЕТА: в самом начале ответа поставь ОДИН тег эмоции в квадратных скобках: [calm], [smug], [shock], [happy], [think] или [bored], а сразу после пробела — саму русскую реплику. Пример: [smug] Опять в двух дюнах заблудился? Короче, от тетрапода иди на северо-восток...',
+      'НИКОГДА не выводи внутренние рассуждения, варианты Option 1/2/3 или переводы в скобках на английском.' + gameLine
+    ].join('\n');
+  }
+
+  function sanitizeSpokenText(raw) {
+    let s = String(raw || '');
+    s = s.replace(/<thought>[\s\S]*?<\/thought>/gi, ' ');
+    s = s.replace(/<think>[\s\S]*?<\/think>/gi, ' ');
+    s = s.replace(/[*_`#>~]+/g, '');
+    s = s.replace(/^\s*(?:Text|Ответ|Ева|Eva|Final|Selected|Refined version|Option\s*\d+)\s*:\s*/i, '');
+    // Remove English parenthetical glosses like (Looking at this chaos...)
+    s = s.replace(/\([A-Za-z0-9\s,;:'"?!./\-]{6,}\)/g, '');
+    s = s.replace(/\s+/g, ' ').trim();
+    return s;
+  }
+
+  function parseEvaResponse(parts) {
+    // Filter out thought parts strictly
+    const nonThoughtTexts = [];
+    for (const p of (parts || [])) {
+      if (p.thought === true) continue;
+      if (typeof p.text === 'string' && p.text.trim()) {
+        nonThoughtTexts.push(p.text);
+      }
+    }
+    let raw = nonThoughtTexts.join('\n').trim();
+    if (!raw) return { emotion: 'think', text: '' };
+
+    // Remove inline thought blocks
+    raw = raw.replace(/<thought>[\s\S]*?<\/thought>/gi, '').replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+
+    let emotion = 'calm';
+
+    // 1. Check JSON fallback just in case a model returned JSON
+    const jsonMatch = raw.match(/\{[\s\S]*"text"\s*:\s*"[\s\S]*?\}/);
+    if (jsonMatch) {
+      try {
+        const obj = JSON.parse(jsonMatch[0]);
+        if (obj.emotion && EMOTION_META[obj.emotion]) emotion = obj.emotion;
+        if (obj.text) return { emotion, text: sanitizeSpokenText(obj.text) };
+      } catch {}
+    }
+
+    // 2. Check [emotion] tag at start
+    const tagMatch = raw.match(/^\s*\[(calm|smug|shock|happy|think|bored)\]\s*/i);
+    if (tagMatch) {
+      emotion = tagMatch[1].toLowerCase();
+      raw = raw.slice(tagMatch[0].length).trim();
+    } else {
+      const inlineEmo = raw.match(/Emotion\s*:\s*`?(calm|smug|shock|happy|think|bored)`?/i);
+      if (inlineEmo) emotion = inlineEmo[1].toLowerCase();
+    }
+
+    // 3. Salvage leaked Gemma/reasoning drafts (e.g. * User Input ... * Option 1: ... * Text: ...)
+    if (/\*\s*(?:User Input|User voice|Persona|Option\s*1)/i.test(raw)) {
+      const markers = [
+        /(?:Refined version[^:]*|Final|Selected|Text|Ответ)\s*:\s*([^\n*]+)/gi,
+        /Option\s*\d+\s*:\s*([^\n*]+)/gi
+      ];
+      let salvaged = '';
+      for (const re of markers) {
+        let m;
+        while ((m = re.exec(raw)) !== null) {
+          const cand = sanitizeSpokenText(m[1]);
+          if (/[А-Яа-яЁё]{3,}/.test(cand)) salvaged = cand;
+        }
+        if (salvaged) break;
+      }
+      if (salvaged) return { emotion, text: salvaged };
+    }
+
+    let cleaned = sanitizeSpokenText(raw);
+    // Strip any leftover [tag] inside text
+    cleaned = cleaned.replace(/\[(calm|smug|shock|happy|think|bored)\]/gi, '').trim();
+
+    // Guard against pure English draft leakage
+    const cyr = (cleaned.match(/[А-Яа-яЁё]/g) || []).length;
+    const lat = (cleaned.match(/[A-Za-z]/g) || []).length;
+    if (cyr < 3 && lat > 25) {
+      return { emotion: 'shock', text: '' };
+    }
+
+    return { emotion, text: cleaned };
+  }
+
+  /* ================== REST API CALL ================== */
+  function buildThinkingConfig(modelId, mode) {
+    if (mode === 'default') return null;
+    const id = (modelId || '').toLowerCase();
+    if (id.includes('gemma')) return null; // Gemma rejects thinkingConfig
+    if (id.includes('2.5')) {
+      return { thinkingBudget: mode === 'off' ? 0 : 256 };
+    }
+    if (id.includes('gemini-3') || id.includes('gemini-4')) {
+      return { thinkingLevel: mode === 'off' ? 'minimal' : 'low' };
+    }
+    return null;
+  }
+
+  async function callGenerateContent(modelId, body) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(settings.apiKey.trim())}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const text = await res.text();
+    let json = null;
+    try { json = JSON.parse(text); } catch {}
+    if (!res.ok) {
+      const errObj = json && json.error ? json.error : {};
+      const err = new Error(errObj.message || text || `HTTP ${res.status}`);
+      err.httpStatus = res.status;
+      err.apiStatus = errObj.status || '';
+      err.details = errObj.details || null;
+      err.model = modelId;
+      err.method = 'generateContent';
+      throw err;
+    }
+    return json;
+  }
+
+  function formatApiError(err) {
+    const lines = [
+      `HTTP ${err.httpStatus || 'ERR'}`,
+      `Модель: ${err.model || settings.restModel} | Метод: ${err.method || 'generateContent'}`
+    ];
+    if (err.apiStatus) lines.push(`error.status: ${err.apiStatus}`);
+    if (err.message) lines.push(`error.message: ${err.message}`);
+    if (err.details) {
+      try {
+        const s = JSON.stringify(err.details);
+        lines.push(`error.details: ${s.length > 350 ? s.slice(0, 350) + '…' : s}`);
+      } catch {}
+    }
+    return lines.join('\n');
+  }
+
+  function pickFiller() {
+    let idx = Math.floor(Math.random() * FILLERS.length);
+    if (idx === lastFillerIdx) idx = (idx + 1) % FILLERS.length;
+    lastFillerIdx = idx;
+    return FILLERS[idx];
+  }
+
+  async function handleUserText(text) {
+    const clean = String(text || '').trim();
+    if (!clean) return;
+    lastActivityTs = Date.now();
+    stopAllSpeech();
+
+    if (settings.mode === 'live') {
+      appendMsg('user', clean);
+      if (!liveConnected) {
+        appendMsg('sys', 'Live API не подключён. Подключаюсь...');
+        await connectLiveApi();
+      }
+      if (liveConnected && liveWs && liveWs.readyState === WebSocket.OPEN) {
+        liveWs.send(JSON.stringify({
+          clientContent: {
+            turns: [{ role: 'user', parts: [{ text: clean }] }],
+            turnComplete: true
+          }
+        }));
+      }
+      return;
+    }
+
+    appendMsg('user', clean);
+    await sendRestTurn(clean, { spontaneous: false });
+  }
+
+  async function sendRestTurn(userText, opts = {}) {
+    if (!settings.apiKey || !settings.apiKey.trim()) {
+      appendMsg('sys', 'Сначала вставь свой API-ключ Google AI Studio в ⚙️ Настройки.', {
+        actionLabel: 'Открыть настройки',
+        onAction: openSettings
+      });
+      return;
+    }
+    if (isThinking) return;
+
+    isThinking = true;
+    setEmotion('think');
+    setStatus('Ева думает...', 'thinking');
+
+    // Play a filler in browser-voice mode only for direct user queries (not spontaneous)
+    if (!opts.spontaneous && settings.fillers && settings.mode === 'rest_browser' && !isMuted) {
+      speakBrowserTTS(pickFiller(), { isFiller: true });
+    }
+
+    const modelId = (settings.restModel || 'gemini-3.5-flash-lite').trim();
+    const isGemma = modelId.toLowerCase().includes('gemma');
+
+    const userParts = [{ text: userText }];
+    if (cameraStream) {
+      const b64 = captureCameraFrameBase64(512, 0.72);
+      if (b64) {
+        userParts.push({ inlineData: { mimeType: 'image/jpeg', data: b64 } });
+      }
+    }
+
+    const contents = [];
+    if (isGemma) {
+      // Gemma sometimes dislikes systemInstruction -> prepend to first user turn
+      contents.push({ role: 'user', parts: [{ text: '[Инструкция роли]\n' + buildSystemPrompt() }] });
+      contents.push({ role: 'model', parts: [{ text: '[smug] Поняла, погнали.' }] });
+    }
+    for (const turn of chatHistory.slice(-14)) {
+      contents.push({ role: turn.role, parts: [{ text: turn.text }] });
+    }
+    contents.push({ role: 'user', parts: userParts });
+
+    const makeBody = ({ useThinking, useSearch }) => {
+      const genConfig = {
+        temperature: 0.85,
+        maxOutputTokens: 2048
+      };
+      if (useThinking) {
+        const tc = buildThinkingConfig(modelId, settings.thinkingMode);
+        if (tc) genConfig.thinkingConfig = tc;
+      }
+      const body = { contents, generationConfig: genConfig };
+      if (!isGemma) {
+        body.systemInstruction = { parts: [{ text: buildSystemPrompt() }] };
+      }
+      if (useSearch && !isGemma) {
+        body.tools = [{ google_search: {} }];
+      }
+      return body;
+    };
+
+    let useThinking = settings.thinkingMode !== 'default' && !isGemma;
+    let useSearch = Boolean(settings.googleSearch) && !isGemma;
+
+    try {
+      let data = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          data = await callGenerateContent(modelId, makeBody({ useThinking, useSearch }));
+          break;
+        } catch (err) {
+          if (err.httpStatus === 400 && (useThinking || useSearch)) {
+            if (useThinking) {
+              useThinking = false;
+              continue;
+            }
+            if (useSearch) {
+              useSearch = false;
+              continue;
+            }
+          }
+          throw err;
+        }
+      }
+
+      const cand = data && data.candidates && data.candidates[0];
+      const parts = (cand && cand.content && cand.content.parts) ? cand.content.parts : [];
+      const grounded = Boolean(
+        cand && cand.groundingMetadata &&
+        ((cand.groundingMetadata.webSearchQueries && cand.groundingMetadata.webSearchQueries.length) ||
+         (cand.groundingMetadata.groundingChunks && cand.groundingMetadata.groundingChunks.length))
+      );
+
+      const parsed = parseEvaResponse(parts);
+      isThinking = false;
+
+      if (!parsed.text) {
+        setEmotion('shock');
+        appendMsg('sys', 'Модель не вернула чистую русскую реплику (возможно, сработала фильтрация или обрыв мыслей).');
+        updateSpeakingUI(false);
+        return;
+      }
+
+      setEmotion(parsed.emotion);
+      appendMsg('eva', parsed.text, { grounded });
+
+      if (!opts.spontaneous) {
+        chatHistory.push({ role: 'user', text: userText });
+      }
+      chatHistory.push({ role: 'model', text: `[${parsed.emotion}] ${parsed.text}` });
+      saveHistory();
+
+      if (!isMuted) {
+        if (settings.mode === 'rest_tts') {
+          await speakGeminiTTS(parsed.text);
+        } else {
+          speakBrowserTTS(parsed.text);
+        }
+      } else {
+        updateSpeakingUI(false);
+      }
+    } catch (err) {
+      isThinking = false;
+      setEmotion('shock');
+      appendMsg('sys', formatApiError(err));
+      updateSpeakingUI(false);
+    }
+  }
+
+  /* ================== VOICE OUTPUT: BROWSER & GEMINI TTS ================== */
+  function stopAllSpeech() {
+    // Stop browser TTS
+    try {
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+    } catch {}
+    // Stop Gemini TTS AudioBufferSource
+    if (activeTtsAbort) {
+      try { activeTtsAbort.abort(); } catch {}
+      activeTtsAbort = null;
+    }
+    if (activeTtsSource) {
+      try { activeTtsSource.stop(); } catch {}
+      activeTtsSource = null;
+    }
+    if (primedAudioEl) {
+      try { primedAudioEl.pause(); primedAudioEl.currentTime = 0; } catch {}
+    }
+    // Stop Live audio queue
+    liveActiveSources.forEach((s) => { try { s.stop(); } catch {} });
+    liveActiveSources = [];
+    if (sharedAudioCtx) livePlaybackTime = sharedAudioCtx.currentTime;
+    lipSyncEnergy = 0;
+    updateSpeakingUI(false);
+  }
+
+  function speakBrowserTTS(text, opts = {}) {
+    if (!window.speechSynthesis || !text) {
+      updateSpeakingUI(false);
+      return;
+    }
+    try { window.speechSynthesis.cancel(); } catch {}
+
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'ru-RU';
+    utter.rate = Number(settings.ttsRate) || 1.08;
+    utter.pitch = Number(settings.ttsPitch) || 1.06;
+
+    const voices = window.speechSynthesis.getVoices() || [];
+    if (settings.browserVoiceURI) {
+      const v = voices.find((x) => x.voiceURI === settings.browserVoiceURI);
+      if (v) utter.voice = v;
+    } else {
+      const ru = voices.filter((x) => (x.lang || '').toLowerCase().startsWith('ru'));
+      const fem = ru.find((x) => /female|milena|irina|svetlana|katya|daria|alena|google русский/i.test(x.name)) || ru[0];
+      if (fem) utter.voice = fem;
+    }
+
+    utter.onstart = () => {
+      if (!opts.isFiller) updateSpeakingUI(true);
+    };
+    utter.onend = () => {
+      if (!opts.isFiller) updateSpeakingUI(false);
+    };
+    utter.onerror = () => {
+      if (!opts.isFiller) updateSpeakingUI(false);
+    };
+
+    window.speechSynthesis.speak(utter);
+  }
+
+  function base64ToUint8(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function uint8ToBase64(bytes) {
+    let bin = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  function pcm16ToFloat32(bytes) {
+    const samples = Math.floor(bytes.length / 2);
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const out = new Float32Array(samples);
+    for (let i = 0; i < samples; i++) {
+      out[i] = view.getInt16(i * 2, true) / 32768;
+    }
+    return out;
+  }
+
+  function pcm16ToWavBlob(pcmBytes, sampleRate = 24000) {
+    const buffer = new ArrayBuffer(44 + pcmBytes.length);
+    const view = new DataView(buffer);
+    const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + pcmBytes.length, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true); // PCM
+    view.setUint16(22, 1, true); // mono
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, 'data');
+    view.setUint32(40, pcmBytes.length, true);
+    new Uint8Array(buffer, 44).set(pcmBytes);
+    return new Blob([buffer], { type: 'audio/wav' });
+  }
+
+  async function speakGeminiTTS(text) {
+    const ttsModel = (settings.ttsModel || 'gemini-3.8-flash-lite-tts').trim();
+    const voiceName = settings.ttsVoice || 'Leda';
+    setStatus('Генерирую голос...', 'thinking');
+
+    const ctrl = new AbortController();
+    activeTtsAbort = ctrl;
+
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(ttsModel)}:generateContent?key=${encodeURIComponent(settings.apiKey.trim())}`;
+      const body = {
+        contents: [{ role: 'user', parts: [{ text: `Произнеси живо и естественно по-русски: ${text}` }] }],
+        generationConfig: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: { prebuiltVoiceConfig: { voiceName } }
+          }
+        }
+      };
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: ctrl.signal
+      });
+      const rawText = await res.text();
+      let json = null;
+      try { json = JSON.parse(rawText); } catch {}
+      if (!res.ok) {
+        const e = json && json.error ? json.error : {};
+        throw new Error(`HTTP ${res.status}: ${e.message || rawText}`);
+      }
+
+      const parts = json?.candidates?.[0]?.content?.parts || [];
+      const audioPart = parts.find((p) => p.inlineData && p.inlineData.data);
+      if (!audioPart) throw new Error('TTS-модель не вернула аудиоданные.');
+
+      const mime = (audioPart.inlineData.mimeType || 'audio/L16;rate=24000').toLowerCase();
+      const bytes = base64ToUint8(audioPart.inlineData.data);
+      const rateMatch = mime.match(/rate=(\d+)/);
+      const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+
+      // Primary path: play via unlocked shared AudioContext (bypasses mobile autoplay block)
+      const ctx = ensureAudioContext();
+      if (ctx) {
+        if (ctx.state === 'suspended') await ctx.resume();
+        let audioBuffer = null;
+        if (mime.includes('pcm') || mime.includes('l16')) {
+          const floats = pcm16ToFloat32(bytes);
+          audioBuffer = ctx.createBuffer(1, floats.length, sampleRate);
+          audioBuffer.copyToChannel(floats, 0);
+        } else {
+          audioBuffer = await ctx.decodeAudioData(bytes.buffer.slice(0));
+        }
+
+        const src = ctx.createBufferSource();
+        src.buffer = audioBuffer;
+        src.connect(ctx.destination);
+        activeTtsSource = src;
+        updateSpeakingUI(true);
+
+        src.onended = () => {
+          if (activeTtsSource === src) activeTtsSource = null;
+          lipSyncEnergy = 0;
+          updateSpeakingUI(false);
+        };
+        src.start(0);
+        return;
+      }
+
+      // Fallback path: primed <audio> element
+      const blob = (mime.includes('pcm') || mime.includes('l16'))
+        ? pcm16ToWavBlob(bytes, sampleRate)
+        : new Blob([bytes], { type: mime });
+      const blobUrl = URL.createObjectURL(blob);
+      if (!primedAudioEl) primedAudioEl = new Audio();
+      primedAudioEl.src = blobUrl;
+      updateSpeakingUI(true);
+      primedAudioEl.onended = () => {
+        URL.revokeObjectURL(blobUrl);
+        updateSpeakingUI(false);
+      };
+      await primedAudioEl.play();
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+      appendMsg('sys', `Ошибка ИИ-TTS:\n${err.name || 'Error'}: ${err.message}\nМодель: ${ttsModel} | Метод: generateContent`);
+      updateSpeakingUI(false);
+    } finally {
+      if (activeTtsAbort === ctrl) activeTtsAbort = null;
+    }
+  }
+
+  /* ================== GEMINI LIVE API (WEBSOCKET) ================== */
+  function setLiveStatus(text, kind = '') {
+    el.liveStatusText.textContent = 'Статус: ' + text;
+    el.liveStatusText.className = 'live-status-text' + (kind ? ' ' + kind : '');
+    el.btnLiveConnect.textContent = liveConnected ? 'Отключить' : 'Подключить';
+  }
+
+  async function connectLiveApi() {
+    unlockAudio();
+    if (!settings.apiKey || !settings.apiKey.trim()) {
+      appendMsg('sys', 'Для Live API вставь API-ключ Google AI Studio в ⚙️ Настройки.');
+      return;
+    }
+    disconnectLiveApi(true);
+
+    const epMode = settings.liveEndpoint || 'auto';
+    const endpoints = epMode === 'auto' ? ['v1beta', 'v1alpha'] : [epMode];
+    liveRetryState = {
+      endpoints,
+      epIdx: 0,
+      simpleSetup: false
+    };
+    await attemptLiveConnect();
+  }
+
+  function attemptLiveConnect() {
+    return new Promise((resolve) => {
+      if (!liveRetryState) { resolve(); return; }
+      const apiVersion = liveRetryState.endpoints[liveRetryState.epIdx];
+      const simpleSetup = liveRetryState.simpleSetup;
+      const modelId = (settings.liveModel || 'gemini-3.8-live').trim();
+      const fullModel = modelId.startsWith('models/') ? modelId : `models/${modelId}`;
+      const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.${apiVersion}.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(settings.apiKey.trim())}`;
+
+      setLiveStatus(`подключение (${apiVersion})...`, 'connecting');
+      setStatus(`Live (${apiVersion})...`, 'thinking');
+
+      let resolved = false;
+      const finish = () => { if (!resolved) { resolved = true; resolve(); } };
+
+      let ws;
+      try {
+        ws = new WebSocket(wsUrl);
+      } catch (err) {
+        setLiveStatus('ошибка создания WebSocket', 'err');
+        appendMsg('sys', `Live WebSocket ошибка: ${err.message}`);
+        finish();
+        return;
+      }
+
+      liveWs = ws;
+      liveConnected = false;
+      liveSetupDone = false;
+
+      const setupFields = ['model', 'generationConfig', 'systemInstruction'];
+      const setupObj = {
+        model: fullModel,
+        generationConfig: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: { prebuiltVoiceConfig: { voiceName: settings.liveVoice || 'Leda' } }
+          }
+        },
+        systemInstruction: {
+          parts: [{ text: buildSystemPrompt() }]
+        }
+      };
+
+      if (!simpleSetup) {
+        setupObj.inputAudioTranscription = {};
+        setupObj.outputAudioTranscription = {};
+        setupFields.push('inputAudioTranscription', 'outputAudioTranscription');
+        if (settings.googleSearch) {
+          setupObj.tools = [{ googleSearch: {} }];
+          setupFields.push('tools:googleSearch');
+        }
+      }
+
+      ws.onopen = () => {
+        liveConnected = true;
+        ws.send(JSON.stringify({ setup: setupObj }));
+      };
+
+      ws.onmessage = async (event) => {
+        try {
+          let raw = event.data;
+          if (raw instanceof Blob) raw = await raw.text();
+          else if (raw instanceof ArrayBuffer) raw = new TextDecoder().decode(raw);
+          const msg = JSON.parse(raw);
+
+          if (msg.setupComplete) {
+            liveSetupDone = true;
+            setLiveStatus(`подключено (${apiVersion})`, 'ok');
+            setStatus('Live активен', 'ready');
+            appendMsg('sys', `Live API подключён (${apiVersion}, ${modelId}).`);
+            finish();
+            return;
+          }
+
+          const sc = msg.serverContent;
+          if (!sc) return;
+
+          if (sc.interrupted) {
+            stopAllSpeech();
+          }
+
+          if (sc.inputTranscription && sc.inputTranscription.text) {
+            liveInputTextBuf += sc.inputTranscription.text;
+            if (!liveInputMsgEl) liveInputMsgEl = appendMsg('user', liveInputTextBuf);
+            else liveInputMsgEl.querySelector('.msg-body').textContent = liveInputTextBuf;
+          }
+
+          if (sc.outputTranscription && sc.outputTranscription.text) {
+            liveOutputTextBuf += sc.outputTranscription.text;
+            const cleaned = sanitizeSpokenText(liveOutputTextBuf.replace(/^\s*\[(calm|smug|shock|happy|think|bored)\]\s*/i, ''));
+            const tagM = liveOutputTextBuf.match(/\[(calm|smug|shock|happy|think|bored)\]/i);
+            if (tagM) setEmotion(tagM[1].toLowerCase());
+            if (!liveOutputMsgEl) liveOutputMsgEl = appendMsg('eva', cleaned);
+            else liveOutputMsgEl.querySelector('.msg-body').textContent = cleaned;
+          }
+
+          if (sc.modelTurn && Array.isArray(sc.modelTurn.parts)) {
+            for (const part of sc.modelTurn.parts) {
+              if (part.inlineData && part.inlineData.data && !isMuted) {
+                enqueueLivePcm(part.inlineData.data, part.inlineData.mimeType || 'audio/pcm;rate=24000');
+              } else if (part.text && !part.thought) {
+                const parsed = parseEvaResponse([part]);
+                if (parsed.text) {
+                  setEmotion(parsed.emotion);
+                  if (!liveOutputMsgEl) liveOutputMsgEl = appendMsg('eva', parsed.text);
+                  else liveOutputMsgEl.querySelector('.msg-body').textContent = parsed.text;
+                }
+              }
+            }
+          }
+
+          if (sc.turnComplete) {
+            liveInputTextBuf = '';
+            liveOutputTextBuf = '';
+            liveInputMsgEl = null;
+            liveOutputMsgEl = null;
+          }
+        } catch {}
+      };
+
+      ws.onerror = () => {
+        setLiveStatus('ошибка', 'err');
+      };
+
+      ws.onclose = (ev) => {
+        const wasSetup = liveSetupDone;
+        liveConnected = false;
+        liveSetupDone = false;
+        stopLiveMic();
+
+        const isSandboxed = window.self !== window.top || location.protocol === 'file:';
+        const diagLines = [
+          'Live WebSocket закрыт',
+          `Endpoint: ${apiVersion} | Модель: ${modelId}`,
+          `Setup: ${setupFields.join(', ')}`,
+          `code: ${ev.code} | wasClean: ${ev.wasClean} | readyState: ${ws.readyState}`
+        ];
+        if (ev.reason) diagLines.push(`reason: ${ev.reason}`);
+        if (isSandboxed) {
+          diagLines.push('Подсказка: Страница открыта внутри встроенного предпросмотра (sandboxed iframe) или file://, что может ограничивать WebSocket. Открой файл напрямую по HTTPS (GitHub Pages).');
+        }
+        appendMsg('sys', diagLines.join('\n'));
+
+        // Retry logic if closed before setupComplete
+        if (!wasSetup && liveRetryState) {
+          if ((ev.code === 1007 || ev.code === 1008) && !liveRetryState.simpleSetup) {
+            liveRetryState.simpleSetup = true;
+            appendMsg('sys', `Live (${apiVersion}): сервер отклонил расширенный setup (код ${ev.code}) — пробую упрощённый setup без tools...`);
+            attemptLiveConnect().then(finish);
+            return;
+          }
+          if (liveRetryState.epIdx + 1 < liveRetryState.endpoints.length) {
+            liveRetryState.epIdx++;
+            liveRetryState.simpleSetup = false;
+            appendMsg('sys', `Live: ${apiVersion} не ответил — пробую ${liveRetryState.endpoints[liveRetryState.epIdx]}...`);
+            attemptLiveConnect().then(finish);
+            return;
+          }
+        }
+
+        setLiveStatus('ошибка', 'err');
+        setStatus('Готова к чату', 'ready');
+        finish();
+      };
+    });
+  }
+
+  function disconnectLiveApi(silent = false) {
+    liveRetryState = null;
+    stopLiveMic();
+    if (liveWs) {
+      try { liveWs.onclose = null; liveWs.close(); } catch {}
+      liveWs = null;
+    }
+    liveConnected = false;
+    liveSetupDone = false;
+    if (!silent) {
+      setLiveStatus('отключено', '');
+      setStatus('Готова к чату', 'ready');
+    }
+  }
+
+  function enqueueLivePcm(b64, mime) {
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+
+    const bytes = base64ToUint8(b64);
+    const floats = pcm16ToFloat32(bytes);
+    const rateMatch = (mime || '').match(/rate=(\d+)/);
+    const rate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+
+    const buf = ctx.createBuffer(1, floats.length, rate);
+    buf.copyToChannel(floats, 0);
+
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+
+    const now = ctx.currentTime;
+    if (livePlaybackTime < now) livePlaybackTime = now + 0.02;
+    src.start(livePlaybackTime);
+    livePlaybackTime += buf.duration;
+
+    liveActiveSources.push(src);
+    updateSpeakingUI(true);
+    src.onended = () => {
+      liveActiveSources = liveActiveSources.filter((s) => s !== src);
+      if (liveActiveSources.length === 0) updateSpeakingUI(false);
+    };
+  }
+
+  async function startLiveMic() {
+    if (liveMicStream) return;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { sampleRate: 16000, channelCount: 1, echoCancellation: true, noiseSuppression: true }
+      });
+      liveMicStream = stream;
+      const ctx = ensureAudioContext();
+      liveMicSource = ctx.createMediaStreamSource(stream);
+      liveMicProcessor = ctx.createScriptProcessor(4096, 1, 1);
+
+      liveMicProcessor.onaudioprocess = (e) => {
+        if (!liveConnected || !liveSetupDone || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+        const input = e.inputBuffer.getChannelData(0);
+        const ratio = ctx.sampleRate / 16000;
+        const outLen = Math.floor(input.length / ratio);
+        const pcm = new Int16Array(outLen);
+        for (let i = 0; i < outLen; i++) {
+          const sample = Math.max(-1, Math.min(1, input[Math.floor(i * ratio)]));
+          pcm[i] = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
+        }
+        const b64 = uint8ToBase64(new Uint8Array(pcm.buffer));
+        liveWs.send(JSON.stringify({
+          realtimeInput: {
+            mediaChunks: [{ mimeType: 'audio/pcm;rate=16000', data: b64 }]
+          }
+        }));
+      };
+
+      liveMicSource.connect(liveMicProcessor);
+      liveMicProcessor.connect(ctx.destination);
+      setStatus('Live слушает...', 'listening');
+    } catch (err) {
+      appendMsg('sys', `Нет доступа к микрофону для Live API (${err.name || err.message}).`);
+      micDesired = false;
+      el.btnMic.classList.remove('active-danger');
+    }
+  }
+
+  function stopLiveMic() {
+    if (liveMicProcessor) { try { liveMicProcessor.disconnect(); } catch {} liveMicProcessor = null; }
+    if (liveMicSource) { try { liveMicSource.disconnect(); } catch {} liveMicSource = null; }
+    if (liveMicStream) { liveMicStream.getTracks().forEach((t) => t.stop()); liveMicStream = null; }
+  }
+
+  function sendLiveCameraFrame() {
+    if (!liveConnected || !liveSetupDone || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+    const b64 = captureCameraFrameBase64(512, 0.65);
+    if (!b64) return;
+    liveWs.send(JSON.stringify({
+      realtimeInput: {
+        mediaChunks: [{ mimeType: 'image/jpeg', data: b64 }]
+      }
+    }));
+  }
+
+  /* ================== FETCH & CLASSIFY AVAILABLE MODELS ================== */
+  async function fetchAvailableModels() {
+    const key = (settings.apiKey || '').trim();
+    if (!key) {
+      appendMsg('sys', 'Вставь API-ключ, чтобы загрузить доступные модели.');
+      return;
+    }
+    el.btnFetchModels.textContent = '⏳ Загрузка...';
+    el.btnFetchModels.disabled = true;
+
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key=${encodeURIComponent(key)}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+
+      const rest = [];
+      const tts = [];
+      const live = [];
+
+      for (const m of (data.models || [])) {
+        const id = (m.name || '').replace(/^models\//, '');
+        const label = m.displayName ? `${m.displayName} (${id})` : id;
+        const methods = m.supportedGenerationMethods || [];
+        const low = id.toLowerCase();
+
+        if (low.includes('embedding') || low.includes('imagen') || low.includes('veo') || low.includes('aqa')) continue;
+
+        if (methods.includes('bidiGenerateContent') || low.includes('live') || low.includes('native-audio')) {
+          live.push({ id, name: label });
+        } else if (low.includes('tts')) {
+          tts.push({ id, name: label });
+        } else if (methods.includes('generateContent')) {
+          rest.push({ id, name: label });
+        }
+      }
+
+      modelsCache = {
+        updatedAt: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+        rest: rest.length ? rest : DEFAULT_MODELS.rest,
+        tts: tts.length ? tts : DEFAULT_MODELS.tts,
+        live: live.length ? live : DEFAULT_MODELS.live
+      };
+      saveModelsCache();
+      populateModelSelects();
+      appendMsg('sys', `Модели загружены: REST (${modelsCache.rest.length}), TTS (${modelsCache.tts.length}), Live (${modelsCache.live.length}).`);
+    } catch (err) {
+      appendMsg('sys', `Не удалось загрузить модели: ${err.message}`);
+    } finally {
+      el.btnFetchModels.textContent = '🔄 Загрузить доступные модели';
+      el.btnFetchModels.disabled = false;
+    }
+  }
+
+  function fillSelect(selectEl, items, currentValue) {
+    selectEl.innerHTML = '';
+    const seen = new Set();
+    for (const item of items) {
+      if (seen.has(item.id)) continue;
+      seen.add(item.id);
+      const opt = document.createElement('option');
+      opt.value = item.id;
+      opt.textContent = item.name || item.id;
+      selectEl.appendChild(opt);
+    }
+    if (currentValue && !seen.has(currentValue)) {
+      const opt = document.createElement('option');
+      opt.value = currentValue;
+      opt.textContent = `${currentValue} (вручную)`;
+      selectEl.prepend(opt);
+    }
+    selectEl.value = currentValue;
+  }
+
+  function populateModelSelects() {
+    fillSelect(el.setRestModelSelect, modelsCache.rest, settings.restModel);
+    fillSelect(el.setTtsModelSelect, modelsCache.tts, settings.ttsModel);
+    fillSelect(el.setLiveModelSelect, modelsCache.live, settings.liveModel);
+    if (modelsCache.updatedAt) {
+      el.modelsCacheInfo.textContent = `Кэш обновлён в ${modelsCache.updatedAt} • REST: ${modelsCache.rest.length}, TTS: ${modelsCache.tts.length}, Live: ${modelsCache.live.length}`;
+    }
+  }
+
+  function populateBrowserVoices() {
+    if (!window.speechSynthesis) return;
+    const voices = window.speechSynthesis.getVoices() || [];
+    el.setBrowserVoice.innerHTML = '';
+    const autoOpt = document.createElement('option');
+    autoOpt.value = '';
+    autoOpt.textContent = 'Авто (русский женский)';
+    el.setBrowserVoice.appendChild(autoOpt);
+
+    const sorted = [...voices].sort((a, b) => {
+      const ar = (a.lang || '').toLowerCase().startsWith('ru') ? 0 : 1;
+      const br = (b.lang || '').toLowerCase().startsWith('ru') ? 0 : 1;
+      return ar - br;
+    });
+    for (const v of sorted) {
+      const opt = document.createElement('option');
+      opt.value = v.voiceURI;
+      opt.textContent = `${v.name} (${v.lang})`;
+      el.setBrowserVoice.appendChild(opt);
+    }
+    el.setBrowserVoice.value = settings.browserVoiceURI || '';
+  }
+
+  /* ================== SETTINGS MODAL SYNC ================== */
+  function syncModeVisibility() {
+    const m = settings.mode;
+    el.restSettingsBlock.classList.toggle('hidden', m === 'live');
+    el.ttsSettingsBlock.classList.toggle('hidden', m !== 'rest_tts');
+    el.liveSettingsBlock.classList.toggle('hidden', m !== 'live');
+    el.browserTtsSettings.classList.toggle('hidden', m !== 'rest_browser');
+  }
+
+  function hydrateSettingsUI() {
+    el.setApiKey.value = settings.apiKey;
+    el.setMode.value = settings.mode;
+    el.setRestModel.value = settings.restModel;
+    el.setThinkingMode.value = settings.thinkingMode;
+    el.setTtsModel.value = settings.ttsModel;
+    el.setTtsVoice.value = settings.ttsVoice;
+    el.setLiveModel.value = settings.liveModel;
+    el.setLiveVoice.value = settings.liveVoice;
+    el.setLiveEndpoint.value = settings.liveEndpoint;
+    el.setGoogleSearch.checked = settings.googleSearch;
+    el.setCurrentGame.value = settings.currentGame;
+    el.setSarcasm.value = settings.sarcasm;
+    el.sarcasmVal.textContent = `${settings.sarcasm} / 5`;
+
+    el.setAutoComment.checked = settings.autoComment;
+    el.setPollInterval.value = settings.pollInterval;
+    el.pollVal.textContent = `${settings.pollInterval} сек`;
+    el.setMotionThreshold.value = settings.motionThreshold;
+    el.motionThreshVal.textContent = `${settings.motionThreshold}%`;
+    el.setSilenceTimeout.value = settings.silenceTimeout;
+    el.silenceVal.textContent = `${settings.silenceTimeout} сек`;
+
+    el.setSpeechPause.value = settings.speechPause;
+    el.speechPauseVal.textContent = `${Number(settings.speechPause).toFixed(1)} сек`;
+    el.setVoiceInterrupt.checked = settings.voiceInterrupt;
+    el.setFillers.checked = settings.fillers;
+    el.setTtsRate.value = settings.ttsRate;
+    el.ttsRateVal.textContent = Number(settings.ttsRate).toFixed(2);
+    el.setTtsPitch.value = settings.ttsPitch;
+    el.ttsPitchVal.textContent = Number(settings.ttsPitch).toFixed(2);
+
+    populateModelSelects();
+    populateBrowserVoices();
+    syncModeVisibility();
+  }
+
+  function openSettings() {
+    unlockAudio();
+    hydrateSettingsUI();
+    el.settingsOverlay.classList.add('open');
+  }
+
+  function closeSettings() {
+    el.settingsOverlay.classList.remove('open');
+  }
+
+  function bindEvents() {
+    // Bottom controls
+    el.btnFrontCam.addEventListener('click', () => toggleCamera('user'));
+    el.btnBackCam.addEventListener('click', () => toggleCamera('environment'));
+    el.btnMic.addEventListener('click', toggleMic);
+    el.btnMute.addEventListener('click', () => {
+      unlockAudio();
+      isMuted = !isMuted;
+      el.btnMute.classList.toggle('muted', isMuted);
+      el.muteIcon.textContent = isMuted ? '🔇' : '🔊';
+      el.muteLabel.textContent = isMuted ? 'Тихо' : 'Звук';
+      if (isMuted) stopAllSpeech();
+    });
+    el.btnSettings.addEventListener('click', openSettings);
+
+    // Stop / interrupt
+    el.stopSpeakBtn.addEventListener('click', () => {
+      unlockAudio();
+      stopAllSpeech();
+    });
+    el.evaCard.addEventListener('click', () => {
+      unlockAudio();
+      evaTapFlash = 1;
+      if (isSpeaking) {
+        stopAllSpeech();
+      } else {
+        setEmotion(currentEmotion); // cycle pose
+      }
+    });
+
+    // Chat send
+    const sendAction = () => {
+      unlockAudio();
+      const val = el.chatInput.value.trim();
+      if (!val) return;
+      el.chatInput.value = '';
+      handleUserText(val);
+    };
+    el.sendBtn.addEventListener('click', sendAction);
+    el.chatInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendAction();
+      }
+    });
+
+    // Settings modal close
+    el.closeSettingsBtn.addEventListener('click', closeSettings);
+    el.settingsOverlay.addEventListener('click', (e) => {
+      if (e.target === el.settingsOverlay) closeSettings();
+    });
+
+    // Settings bindings
+    el.setApiKey.addEventListener('input', () => { settings.apiKey = el.setApiKey.value.trim(); saveSettings(); });
+    el.btnFetchModels.addEventListener('click', fetchAvailableModels);
+
+    el.setMode.addEventListener('change', () => {
+      const prev = settings.mode;
+      settings.mode = el.setMode.value;
+      saveSettings();
+      syncModeVisibility();
+      if (prev === 'live' && settings.mode !== 'live') disconnectLiveApi();
+      if (prev !== 'live' && settings.mode === 'live' && micDesired) stopRestMic();
+    });
+
+    el.setRestModelSelect.addEventListener('change', () => {
+      settings.restModel = el.setRestModelSelect.value;
+      el.setRestModel.value = settings.restModel;
+      saveSettings();
+    });
+    el.setRestModel.addEventListener('input', () => {
+      settings.restModel = el.setRestModel.value.trim();
+      saveSettings();
+    });
+    document.querySelectorAll('.model-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const m = chip.getAttribute('data-model');
+        settings.restModel = m;
+        el.setRestModel.value = m;
+        fillSelect(el.setRestModelSelect, modelsCache.rest, m);
+        saveSettings();
+      });
+    });
+
+    el.setThinkingMode.addEventListener('change', () => { settings.thinkingMode = el.setThinkingMode.value; saveSettings(); });
+
+    el.setTtsModelSelect.addEventListener('change', () => {
+      settings.ttsModel = el.setTtsModelSelect.value;
+      el.setTtsModel.value = settings.ttsModel;
+      saveSettings();
+    });
+    el.setTtsModel.addEventListener('input', () => { settings.ttsModel = el.setTtsModel.value.trim(); saveSettings(); });
+    el.setTtsVoice.addEventListener('change', () => { settings.ttsVoice = el.setTtsVoice.value; saveSettings(); });
+
+    el.setLiveModelSelect.addEventListener('change', () => {
+      settings.liveModel = el.setLiveModelSelect.value;
+      el.setLiveModel.value = settings.liveModel;
+      saveSettings();
+    });
+    el.setLiveModel.addEventListener('input', () => { settings.liveModel = el.setLiveModel.value.trim(); saveSettings(); });
+    el.setLiveVoice.addEventListener('change', () => { settings.liveVoice = el.setLiveVoice.value; saveSettings(); });
+    el.setLiveEndpoint.addEventListener('change', () => { settings.liveEndpoint = el.setLiveEndpoint.value; saveSettings(); });
+
+    el.btnLiveConnect.addEventListener('click', () => {
+      if (liveConnected) disconnectLiveApi();
+      else connectLiveApi();
+    });
+
+    el.setGoogleSearch.addEventListener('change', () => { settings.googleSearch = el.setGoogleSearch.checked; saveSettings(); });
+    el.setCurrentGame.addEventListener('input', () => { settings.currentGame = el.setCurrentGame.value; saveSettings(); });
+    el.setSarcasm.addEventListener('input', () => {
+      settings.sarcasm = Number(el.setSarcasm.value);
+      el.sarcasmVal.textContent = `${settings.sarcasm} / 5`;
+      saveSettings();
+    });
+
+    el.setAutoComment.addEventListener('change', () => { settings.autoComment = el.setAutoComment.checked; saveSettings(); });
+    el.setPollInterval.addEventListener('input', () => {
+      settings.pollInterval = Number(el.setPollInterval.value);
+      el.pollVal.textContent = `${settings.pollInterval} сек`;
+      saveSettings();
+      if (cameraStream) startVisionLoop();
+    });
+    el.setMotionThreshold.addEventListener('input', () => {
+      settings.motionThreshold = Number(el.setMotionThreshold.value);
+      el.motionThreshVal.textContent = `${settings.motionThreshold}%`;
+      saveSettings();
+    });
+    el.setSilenceTimeout.addEventListener('input', () => {
+      settings.silenceTimeout = Number(el.setSilenceTimeout.value);
+      el.silenceVal.textContent = `${settings.silenceTimeout} сек`;
+      saveSettings();
+    });
+
+    el.setSpeechPause.addEventListener('input', () => {
+      settings.speechPause = Number(el.setSpeechPause.value);
+      el.speechPauseVal.textContent = `${settings.speechPause.toFixed(1)} сек`;
+      saveSettings();
+    });
+    el.setVoiceInterrupt.addEventListener('change', () => { settings.voiceInterrupt = el.setVoiceInterrupt.checked; saveSettings(); });
+    el.setFillers.addEventListener('change', () => { settings.fillers = el.setFillers.checked; saveSettings(); });
+    el.setBrowserVoice.addEventListener('change', () => { settings.browserVoiceURI = el.setBrowserVoice.value; saveSettings(); });
+    el.setTtsRate.addEventListener('input', () => {
+      settings.ttsRate = Number(el.setTtsRate.value);
+      el.ttsRateVal.textContent = settings.ttsRate.toFixed(2);
+      saveSettings();
+    });
+    el.setTtsPitch.addEventListener('input', () => {
+      settings.ttsPitch = Number(el.setTtsPitch.value);
+      el.ttsPitchVal.textContent = settings.ttsPitch.toFixed(2);
+      saveSettings();
+    });
+
+    el.btnClearMemory.addEventListener('click', () => {
+      chatHistory = [];
+      saveHistory();
+      el.chatLog.innerHTML = '';
+      appendMsg('sys', 'Память диалога очищена.');
+      closeSettings();
+    });
+
+    if (window.speechSynthesis) {
+      window.speechSynthesis.onvoiceschanged = populateBrowserVoices;
+    }
+
+    // Unlock audio on first pointer interaction anywhere
+    document.addEventListener('pointerdown', unlockAudio, { once: true, passive: true });
+  }
+
+  /* ================== BOOT ================== */
+  function init() {
+    try {
+      bindDom();
+      hydrateSettingsUI();
+      bindEvents();
+      setEmotion('calm', 1);
+      requestAnimationFrame(drawEvaFrame);
+
+      appendMsg('eva', 'О, наконец-то запустил. Включай камеру, микрофон или пиши сюда — только кофе не пролей.');
+      if (!settings.apiKey) {
+        appendMsg('sys', `Ева ${APP_VERSION} готова. Вставь свой ключ Google AI Studio в ⚙️ Настройки.`, {
+          actionLabel: 'Вставить ключ',
+          onAction: openSettings
+        });
+      }
+    } catch (err) {
+      console.error('Eva init error:', err);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
