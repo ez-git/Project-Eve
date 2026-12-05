@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#06090f" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<title>Ева — Live VTuber AI (v1.5.1)</title>
+<title>Ева — Live VTuber AI (v2.0)</title>
 <style>
   :root {
     --bg: #06090f;
@@ -65,8 +65,8 @@
     background: linear-gradient(
       to bottom,
       rgba(6, 9, 15, 0.55) 0%,
-      rgba(6, 9, 15, 0.15) 35%,
-      rgba(6, 9, 15, 0.72) 65%,
+      rgba(6, 9, 15, 0.14) 34%,
+      rgba(6, 9, 15, 0.72) 66%,
       rgba(6, 9, 15, 0.94) 100%
     );
     z-index: 2;
@@ -84,19 +84,18 @@
     height: 100dvh;
     padding-top: max(10px, env(safe-area-inset-top));
     padding-bottom: max(10px, env(safe-area-inset-bottom));
-    padding-left: max(12px, env(safe-area-inset-left));
-    padding-right: max(12px, env(safe-area-inset-right));
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
     gap: 8px;
   }
 
-  /* Top Stage: Status + Eva Avatar */
+  /* Top Stage: Status (left) + 16:9 Eva Avatar (top-right corner) */
   .top-stage {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    gap: 10px;
+    gap: 8px;
     flex-shrink: 0;
-    min-height: 168px;
   }
 
   .status-col {
@@ -104,22 +103,27 @@
     flex-direction: column;
     gap: 6px;
     align-items: flex-start;
-    max-width: 48%;
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
   .status-pill {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    padding: 7px 12px;
+    max-width: 100%;
+    padding: 6px 10px;
     border-radius: 999px;
-    background: rgba(15, 23, 42, 0.85);
+    background: rgba(15, 23, 42, 0.86);
     border: 1px solid var(--border);
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 500;
     color: var(--text);
     backdrop-filter: blur(8px);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .status-dot {
@@ -143,8 +147,8 @@
   .sub-pill {
     display: none;
     align-items: center;
-    gap: 6px;
-    padding: 5px 10px;
+    gap: 5px;
+    padding: 4px 9px;
     border-radius: 999px;
     background: rgba(15, 23, 42, 0.78);
     border: 1px solid rgba(148, 163, 184, 0.18);
@@ -157,10 +161,10 @@
     display: none;
     align-items: center;
     gap: 6px;
-    padding: 7px 12px;
+    padding: 6px 11px;
     border-radius: 999px;
-    background: rgba(239, 68, 68, 0.2);
-    border: 1px solid rgba(239, 68, 68, 0.55);
+    background: rgba(239, 68, 68, 0.22);
+    border: 1px solid rgba(239, 68, 68, 0.58);
     color: #fecaca;
     font-size: 12px;
     font-weight: 600;
@@ -169,32 +173,35 @@
   .stop-btn.visible { display: inline-flex; }
   .stop-btn:active { transform: scale(0.95); }
 
-  /* Eva VTuber Card */
+  /* Eva VTuber Card — 16:9 widescreen, anchored top-right */
   .eva-card {
     position: relative;
-    width: 158px;
-    background: rgba(10, 15, 26, 0.92);
+    width: min(61vw, 248px);
+    background: rgba(10, 15, 26, 0.94);
     border: 2px solid var(--eva-border);
-    border-radius: 16px;
+    border-radius: 14px;
     overflow: hidden;
-    box-shadow: 0 0 22px rgba(34, 197, 94, 0.18), 0 8px 24px rgba(0, 0, 0, 0.6);
+    box-shadow: 0 0 22px rgba(34, 197, 94, 0.18), 0 8px 24px rgba(0, 0, 0, 0.65);
     transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.12s ease;
     cursor: pointer;
     flex-shrink: 0;
   }
+  @media (min-width: 600px) {
+    .eva-card { width: 296px; }
+  }
   .eva-card:active {
-    transform: scale(0.97);
+    transform: scale(0.98);
   }
   .eva-card.speaking {
-    box-shadow: 0 0 26px rgba(56, 189, 248, 0.35), 0 8px 24px rgba(0, 0, 0, 0.6);
+    box-shadow: 0 0 26px rgba(56, 189, 248, 0.4), 0 8px 24px rgba(0, 0, 0, 0.65);
   }
 
   .eva-card-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 5px 8px;
-    background: rgba(6, 10, 18, 0.92);
+    padding: 4px 8px;
+    background: rgba(6, 10, 18, 0.94);
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   }
   .eva-rec {
@@ -225,17 +232,24 @@
     border-radius: 1px;
     background: #38bdf8;
     opacity: 0.75;
+    transition: height 0.08s linear;
   }
   .eva-signal span:nth-child(2) { height: 6px; }
   .eva-signal span:nth-child(3) { height: 8px; }
   .eva-signal span:nth-child(4) { height: 5px; }
 
+  .eva-stage-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #0b1120;
+    overflow: hidden;
+  }
+
   #evaCanvas {
     display: block;
     width: 100%;
-    height: 128px;
-    image-rendering: pixelated;
-    image-rendering: crisp-edges;
+    height: 100%;
     background: #0b1120;
   }
 
@@ -243,12 +257,12 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 4px 7px;
+    padding: 3px 7px;
     background: rgba(6, 10, 18, 0.94);
     border-top: 1px solid rgba(255, 255, 255, 0.06);
   }
   .eva-emotion-badge {
-    font-size: 10.5px;
+    font-size: 10px;
     font-weight: 600;
     color: #e2e8f0;
     background: rgba(255, 255, 255, 0.07);
@@ -257,7 +271,7 @@
     border: 1px solid rgba(255, 255, 255, 0.1);
   }
   .eva-pose-badge {
-    font-size: 10px;
+    font-size: 9.5px;
     font-weight: 600;
     color: var(--muted);
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -270,7 +284,7 @@
     pointer-events: none;
   }
 
-  /* Camera status badge — separate flex row above chat (no overlap!) */
+  /* Camera status badge — separate flex row above chat */
   .camera-banner-row {
     display: flex;
     justify-content: center;
@@ -288,15 +302,20 @@
     border: 1px solid rgba(148, 163, 184, 0.2);
     font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     color: #94a3b8;
     text-transform: uppercase;
+    max-width: 92vw;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .camera-banner .cam-dot {
     width: 7px;
     height: 7px;
     border-radius: 50%;
     background: #64748b;
+    flex-shrink: 0;
   }
   .camera-banner.on {
     color: #bbf7d0;
@@ -326,8 +345,8 @@
   /* Streamer Chat */
   #chatLog {
     flex: 0 1 44%;
-    min-height: 120px;
-    max-height: 46dvh;
+    min-height: 110px;
+    max-height: 45dvh;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -374,6 +393,19 @@
     background: rgba(56, 189, 248, 0.16);
     color: #7dd3fc;
     border: 1px solid rgba(56, 189, 248, 0.35);
+    vertical-align: middle;
+  }
+
+  .msg-usage-tag {
+    display: inline-block;
+    font-size: 10.5px;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.14);
+    color: #94a3b8;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     vertical-align: middle;
   }
 
@@ -428,11 +460,11 @@
   }
   #sendBtn:active { transform: scale(0.93); }
 
-  /* Bottom Controls */
+  /* Bottom 4 Controls (Unified Camera + Mic + Mute + Settings) */
   .controls-bar {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 7px;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
     flex-shrink: 0;
   }
 
@@ -763,7 +795,7 @@
 <div id="videoScrim"></div>
 
 <div id="app">
-  <!-- Top stage -->
+  <!-- Top stage: Status (left) + 16:9 Eva Card (top-right corner) -->
   <div class="top-stage">
     <div class="status-col">
       <div class="status-pill">
@@ -774,15 +806,17 @@
       <button class="stop-btn" id="stopSpeakBtn" type="button">✋ Стоп</button>
     </div>
 
-    <div class="eva-card" id="evaCard" title="Нажми, чтобы перебить Еву">
+    <div class="eva-card" id="evaCard" title="Нажми: перебить Еву или переключить эмоцию">
       <div class="eva-card-header">
-        <div class="eva-rec"><span class="eva-rec-dot"></span><span>ЕВА</span></div>
-        <div class="eva-signal"><span></span><span></span><span></span><span></span></div>
+        <div class="eva-rec"><span class="eva-rec-dot"></span><span>ЕВА 2.0</span></div>
+        <div class="eva-signal" id="evaSignal"><span></span><span></span><span></span><span></span></div>
       </div>
-      <canvas id="evaCanvas" width="96" height="78"></canvas>
+      <div class="eva-stage-wrap">
+        <canvas id="evaCanvas" width="640" height="360"></canvas>
+      </div>
       <div class="eva-card-footer">
         <span class="eva-emotion-badge" id="emotionLabel">Спокойствие</span>
-        <span class="eva-pose-badge" id="poseLabel">#1</span>
+        <span class="eva-pose-badge" id="poseLabel">LIVE2D</span>
       </div>
     </div>
   </div>
@@ -809,15 +843,11 @@
     <button id="sendBtn" type="button" aria-label="Отправить">➤</button>
   </div>
 
-  <!-- Bottom 5 Controls -->
+  <!-- Bottom 4 Controls -->
   <div class="controls-bar">
-    <button class="ctrl-btn" id="btnFrontCam" type="button">
-      <span class="icon">🤳</span>
-      <span class="label">Фронт</span>
-    </button>
-    <button class="ctrl-btn" id="btnBackCam" type="button">
+    <button class="ctrl-btn" id="btnCam" type="button">
       <span class="icon">📷</span>
-      <span class="label">Основная</span>
+      <span class="label" id="camBtnLabel">Камера</span>
     </button>
     <button class="ctrl-btn" id="btnMic" type="button">
       <span class="icon">🎙️</span>
@@ -840,7 +870,7 @@
     <div class="settings-header">
       <div class="settings-title-wrap">
         <div class="settings-title" id="settingsTitle">
-          ⚙️ Настройки Евы <span class="version-tag">v1.5.1</span>
+          ⚙️ Настройки Евы <span class="version-tag">v2.0</span>
         </div>
         <div class="settings-sub">Все изменения сохраняются автоматически</div>
       </div>
@@ -967,16 +997,16 @@
           <div class="field" style="margin-bottom:8px;">
             <label for="setOpenaiModelSelect">Модель OpenAI (чат + зрение)</label>
             <select class="set-select" id="setOpenaiModelSelect"></select>
-            <input class="set-input" id="setOpenaiModel" type="text" placeholder="gpt-4.1-mini" />
+            <input class="set-input" id="setOpenaiModel" type="text" placeholder="gpt-6-luna" />
           </div>
           <div class="chip-row" style="margin-bottom:10px;">
+            <button class="model-chip" type="button" data-provider="openai" data-model="gpt-6-luna">gpt-6-luna</button>
+            <button class="model-chip" type="button" data-provider="openai" data-model="gpt-5.6-luna">gpt-5.6-luna</button>
             <button class="model-chip" type="button" data-provider="openai" data-model="gpt-4.1-mini">gpt-4.1-mini</button>
-            <button class="model-chip" type="button" data-provider="openai" data-model="gpt-4.1">gpt-4.1</button>
             <button class="model-chip" type="button" data-provider="openai" data-model="gpt-5-mini">gpt-5-mini</button>
-            <button class="model-chip" type="button" data-provider="openai" data-model="gpt-4o-mini">gpt-4o-mini</button>
           </div>
           <div class="field">
-            <label for="setOpenaiReasoning">Глубина размышлений (для GPT-5 / o3 / o4)</label>
+            <label for="setOpenaiReasoning">Глубина размышлений (для GPT-5/6 / o3 / o4)</label>
             <select class="set-select" id="setOpenaiReasoning">
               <option value="low">Быстро (low)</option>
               <option value="minimal">Минимум (minimal)</option>
@@ -997,10 +1027,10 @@
             <label for="setOpenaiTtsVoice">Голос Евы (OpenAI TTS)</label>
             <select class="set-select" id="setOpenaiTtsVoice">
               <option value="coral">coral (живой женский)</option>
+              <option value="marin">marin (естественный)</option>
               <option value="nova">nova (энергичный женский)</option>
               <option value="shimmer">shimmer (мягкий женский)</option>
               <option value="sage">sage (спокойный женский)</option>
-              <option value="marin">marin (естественный)</option>
               <option value="alloy">alloy (нейтральный)</option>
               <option value="cedar">cedar (тёплый)</option>
             </select>
@@ -1017,10 +1047,10 @@
           <div class="field" style="margin-bottom:8px;">
             <label for="setOpenaiRealtimeVoice">Голос Евы (Realtime)</label>
             <select class="set-select" id="setOpenaiRealtimeVoice">
+              <option value="marin">marin (естественный)</option>
               <option value="coral">coral (живой женский)</option>
               <option value="shimmer">shimmer (мягкий женский)</option>
               <option value="sage">sage (спокойный женский)</option>
-              <option value="marin">marin (естественный)</option>
               <option value="alloy">alloy (нейтральный)</option>
               <option value="verse">verse (выразительный)</option>
             </select>
@@ -1029,20 +1059,43 @@
             <span class="live-status-text" id="openaiRealtimeStatusText">Статус: отключено</span>
             <button class="action-btn blue" id="btnOpenaiRealtimeConnect" type="button" style="flex:0 0 auto; padding:6px 14px;">Подключить</button>
           </div>
-          <div class="field-hint">Работает по WebRTC напрямую из браузера — естественный голос, перебивание и вывод в Bluetooth-наушники.</div>
+          <div class="field-hint">WebRTC напрямую из браузера: тихая смена эмоций через tool, транскрипция твоих фраз и чистый Mute.</div>
         </div>
       </div>
 
-      <!-- Search & Game Context -->
+      <!-- Search, Game Context & Token Economy -->
       <div class="set-card">
-        <div class="set-section-title">🎮 Игровой напарник и поиск</div>
+        <div class="set-section-title">🎮 Игровой напарник, поиск и токены</div>
         <div class="toggle-row">
           <div class="toggle-info">
             <span class="toggle-title">🔍 Поиск в интернете (Web Search)</span>
-            <span class="toggle-desc">Помогает Еве гуглить гайды, банки, маршруты и факты. При 400 мягко откатится без поиска.</span>
+            <span class="toggle-desc">Помогает Еве гуглить гайды, банки, маршруты и факты. Для OpenAI использует web_search.</span>
           </div>
           <label class="switch">
             <input type="checkbox" id="setGoogleSearch" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="field">
+          <label for="setOpenaiSearchDepth">Глубина веб-поиска OpenAI (search_context_size)</label>
+          <select class="set-select" id="setOpenaiSearchDepth">
+            <option value="low">Экономный (low — меньше токенов)</option>
+            <option value="medium">Средний (medium)</option>
+            <option value="high">Глубокий (high — подробные гайды)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="setHistoryLength">Длина истории в контексте <span class="val-pill" id="historyLenVal">12 сообщ.</span></label>
+          <input type="range" id="setHistoryLength" min="4" max="24" step="2" value="12" />
+          <div class="field-hint">Меньше сообщений в памяти = заметно ниже расход входных токенов.</div>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <span class="toggle-title">📊 Показывать расход токенов в чате</span>
+            <span class="toggle-desc">Выводит компактную метку usage (in/out) под ответами Евы в REST-режиме</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setShowTokenUsage" />
             <span class="slider"></span>
           </label>
         </div>
@@ -1057,13 +1110,30 @@
         </div>
       </div>
 
-      <!-- Vision & Spontaneous comments -->
+      <!-- Camera, Lens Selection (S26 Ultra fix) & Vision -->
       <div class="set-card">
-        <div class="set-section-title">👁️ Зрение и автокомментарии</div>
+        <div class="set-section-title">👁️ Камера, объективы и автокомментарии</div>
+        <div class="field">
+          <label for="setCameraDevice">Выбор камеры / объектива (включая фронталку)</label>
+          <select class="set-select" id="setCameraDevice">
+            <option value="auto">Авто (основной задний модуль)</option>
+          </select>
+          <div class="field-hint">На Galaxy S26 Ultra позволяет выбрать основной сенсор (camera2 0) вместо макро-ультраширика, или переключиться на фронталку.</div>
+        </div>
+        <div class="btn-row">
+          <button class="action-btn blue" id="btnRefreshCameras" type="button">🔄 Обновить список камер</button>
+        </div>
+        <div class="field">
+          <label for="setFrameSize">Разрешение кадра для ИИ</label>
+          <select class="set-select" id="setFrameSize">
+            <option value="1024">1024px (чёткий текст с ТВ / монитора)</option>
+            <option value="512">512px (экономный расход токенов)</option>
+          </select>
+        </div>
         <div class="toggle-row">
           <div class="toggle-info">
             <span class="toggle-title">Спонтанные комментарии по камере</span>
-            <span class="toggle-desc">Работают только когда включена одна из камер</span>
+            <span class="toggle-desc">Работают только когда включена камера</span>
           </div>
           <label class="switch">
             <input type="checkbox" id="setAutoComment" />
@@ -1090,7 +1160,7 @@
         <div class="field">
           <label for="setSpeechPause">Пауза тишины отправки (буфер) <span class="val-pill" id="speechPauseVal">1.8 сек</span></label>
           <input type="range" id="setSpeechPause" min="0.8" max="4.0" step="0.2" value="1.8" />
-          <div class="field-hint">Защищает Яндекс.Браузер от отправки после первого слова и склеивает фразы без дублей.</div>
+          <div class="field-hint">Защищает Яндекс.Браузер и Chrome от отправки после первого слова и склеивает фразы без дублей.</div>
         </div>
         <div class="toggle-row">
           <div class="toggle-info">
@@ -1144,13 +1214,14 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'v1.5.1';
-  const STORAGE_KEY = 'eva_vtuber_settings_v150';
-  const LEGACY_STORAGE_KEY = 'eva_vtuber_settings_v141';
+  const APP_VERSION = 'v2.0';
+  const STORAGE_KEY = 'eva_vtuber_settings_v200';
+  const LEGACY_STORAGE_KEYS = ['eva_vtuber_settings_v150', 'eva_vtuber_settings_v141'];
   const MODELS_CACHE_KEY = 'eva_vtuber_models_cache_v141';
-  const OPENAI_MODELS_CACHE_KEY = 'eva_vtuber_openai_models_v150';
+  const OPENAI_MODELS_CACHE_KEY = 'eva_vtuber_openai_models_v200';
   const HISTORY_KEY = 'eva_vtuber_history_v141';
 
+  const EMOTION_ORDER = ['calm', 'smug', 'happy', 'shock', 'think', 'bored'];
   const EMOTION_META = {
     calm:  { label: 'Спокойствие',  color: '#22c55e' },
     smug:  { label: 'Ехидство',     color: '#10b981' },
@@ -1158,6 +1229,38 @@
     happy: { label: 'Восторг',      color: '#eab308' },
     think: { label: 'Задумчивость', color: '#a855f7' },
     bored: { label: 'Скука',        color: '#64748b' }
+  };
+
+  // Layered 2D Eva sprite pack located in ./eva-assets/ (full 20-frame pack)
+  const EVA_ASSET_FILES = {
+    calm:        'eva-assets/calm.jpg',
+    calm_blink:  'eva-assets/calm_blink.jpg',
+    calm_talk1:  'eva-assets/calm_talk1.jpg',
+    calm_talk2:  'eva-assets/calm_talk2.jpg',
+    calm_look:   'eva-assets/calm_look.jpg',
+    smug:        'eva-assets/smug.jpg',
+    smug_blink:  'eva-assets/smug_blink.jpg',
+    smug_talk:   'eva-assets/smug_talk.jpg',
+    smug_look:   'eva-assets/smug_look.jpg',
+    happy:       'eva-assets/happy.jpg',
+    happy_blink: 'eva-assets/happy_blink.jpg',
+    happy_talk:  'eva-assets/happy_talk.jpg',
+    shock:       'eva-assets/shock.jpg',
+    shock_talk:  'eva-assets/shock_talk.jpg',
+    think:       'eva-assets/think.jpg',
+    think_blink: 'eva-assets/think_blink.jpg',
+    think_talk:  'eva-assets/think_talk.jpg',
+    bored:       'eva-assets/bored.jpg',
+    bored_blink: 'eva-assets/bored_blink.jpg',
+    bored_talk:  'eva-assets/bored_talk.jpg'
+  };
+
+  const BLINK_MAP = {
+    calm:  'calm_blink',
+    smug:  'smug_blink',
+    happy: 'happy_blink',
+    think: 'think_blink',
+    bored: 'bored_blink'
   };
 
   const DEFAULT_MODELS = {
@@ -1182,6 +1285,9 @@
 
   const DEFAULT_OPENAI_MODELS = {
     rest: [
+      { id: 'gpt-6-luna', name: 'GPT-6 Luna' },
+      { id: 'gpt-6.1-terra', name: 'GPT-6.1 Terra' },
+      { id: 'gpt-5.6-luna', name: 'GPT-5.6 Luna' },
       { id: 'gpt-4.1-mini', name: 'GPT-4.1 Mini (быстрый + зрение)' },
       { id: 'gpt-4.1', name: 'GPT-4.1 (флагман + зрение)' },
       { id: 'gpt-5-mini', name: 'GPT-5 Mini' },
@@ -1191,6 +1297,7 @@
     ],
     tts: [
       { id: 'gpt-4o-mini-tts', name: 'GPT-4o Mini TTS (живые эмоции)' },
+      { id: 'gpt-4o-mini-tts-2025-12-15', name: 'GPT-4o Mini TTS (2025-12-15)' },
       { id: 'tts-1', name: 'TTS-1 (быстрый)' },
       { id: 'tts-1-hd', name: 'TTS-1 HD (высокое качество)' }
     ],
@@ -1201,9 +1308,25 @@
     ]
   };
 
+  const SET_EMOTION_TOOL = {
+    type: 'function',
+    name: 'set_emotion',
+    description: 'Silently switch Eva facial expression on screen without speaking the emotion name aloud.',
+    parameters: {
+      type: 'object',
+      properties: {
+        emotion: {
+          type: 'string',
+          enum: ['calm', 'smug', 'shock', 'happy', 'think', 'bored']
+        }
+      },
+      required: ['emotion']
+    }
+  };
+
   // 60 in-character non-repeating fillers
   const FILLERS = [
-    'Секунду, шевелю пиксельными извилинами.',
+    'Секунду, шевелю извилинами.',
     'Так, дай-ка прогрузить ответ.',
     'Момент, проверяю базы знаний.',
     'Погоди, сейчас выдам базу.',
@@ -1277,15 +1400,20 @@
     liveModel: 'gemini-3.8-live',
     liveVoice: 'Leda',
     liveEndpoint: 'auto', // auto | v1beta | v1alpha
-    openaiModel: 'gpt-4.1-mini',
+    openaiModel: 'gpt-6-luna',
     openaiReasoning: 'low', // low | minimal | default
     openaiTtsModel: 'gpt-4o-mini-tts',
     openaiTtsVoice: 'coral',
     openaiRealtimeModel: 'gpt-realtime',
-    openaiRealtimeVoice: 'coral',
+    openaiRealtimeVoice: 'marin',
     googleSearch: true,
+    openaiSearchDepth: 'low', // low | medium | high
+    historyLength: 12,
+    showTokenUsage: true,
     currentGame: '',
     sarcasm: 3,
+    cameraDeviceId: 'auto',
+    frameSize: 1024, // 512 | 1024
     autoComment: true,
     pollInterval: 6,
     motionThreshold: 18,
@@ -1305,16 +1433,26 @@
 
   // Runtime state
   let currentEmotion = 'calm';
-  let currentPose = 1;
   let isSpeaking = false;
+  let isFillerSpeaking = false;
   let isThinking = false;
   let isMuted = false;
   let evaTapFlash = 0;
   let lipSyncEnergy = 0;
 
-  // Camera state
-  let activeCamFacing = null; // 'user' | 'environment' | null
+  // Sprite pack state (Pseudo-Live2D 2.0)
+  const evaSprites = {};
+  let evaSpritesLoaded = 0;
+  let evaSpritesTotal = Object.keys(EVA_ASSET_FILES).length;
+  let evaSpritesFailed = 0;
+  let activeFrameKey = 'calm';
+  let prevFrameKey = 'calm';
+  let frameBlendAlpha = 1;
+
+  // Camera state (unified camera + S26 Ultra lens selector)
+  let cameraActive = false;
   let cameraStream = null;
+  let availableCameras = [];
   let prevFrameData = null;
   let lastMotionPercent = 0;
   let lastActivityTs = Date.now();
@@ -1322,17 +1460,18 @@
   const offCanvas = document.createElement('canvas');
   const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
 
-  // SpeechRecognition state (REST modes)
+  // SpeechRecognition state (REST modes) — with v2.0 anti-loop protection
   let micDesired = false;
   let recognition = null;
   let recogRunning = false;
+  let recogPausedForSpeech = false;
   let speechBuffer = '';
   let sessionFinals = new Map();
   let sessionCommitted = '';
   let speechFlushTimer = null;
   let restartRecogTimer = null;
 
-  // Audio playback / AudioContext unlock + AnalyserNode for live lip-sync
+  // Audio playback / AudioContext unlock + pure measurement AnalyserNode (no echo!)
   let sharedAudioCtx = null;
   let sharedAnalyser = null;
   let analyserData = null;
@@ -1349,7 +1488,6 @@
   let liveMicStream = null;
   let liveMicSource = null;
   let liveMicProcessor = null;
-  let liveFrameTimer = null;
   let livePlaybackTime = 0;
   let liveActiveSources = [];
   let liveInputTextBuf = '';
@@ -1358,15 +1496,22 @@
   let liveInputMsgEl = null;
   let liveRetryState = null;
 
-  // OpenAI Realtime API WebRTC state
+  // OpenAI Realtime API WebRTC state (v2.0 enhanced)
   let oaiPc = null;
   let oaiDc = null;
   let oaiRemoteAudioEl = null;
+  let oaiRemoteStream = null;
   let oaiRemoteSource = null;
+  let oaiGainNode = null;
   let oaiMicStream = null;
   let oaiConnected = false;
+  let oaiResponseActive = false;
+  let oaiAudioPlaying = false;
+  let oaiLastAudioTs = 0;
   let oaiOutputBuf = '';
   let oaiOutputMsgEl = null;
+  let oaiInputBuf = '';
+  let oaiInputMsgEl = null;
 
   // DOM refs
   const $ = (id) => document.getElementById(id);
@@ -1375,9 +1520,9 @@
   function bindDom() {
     [
       'cameraVideo', 'statusDot', 'statusText', 'motionPill', 'motionVal', 'stopSpeakBtn',
-      'evaCard', 'evaCanvas', 'emotionLabel', 'poseLabel', 'cameraBanner', 'cameraBannerText',
+      'evaCard', 'evaCanvas', 'evaSignal', 'emotionLabel', 'poseLabel', 'cameraBanner', 'cameraBannerText',
       'interimBar', 'chatLog', 'chatInput', 'sendBtn',
-      'btnFrontCam', 'btnBackCam', 'btnMic', 'btnMute', 'muteIcon', 'muteLabel', 'btnSettings',
+      'btnCam', 'camBtnLabel', 'btnMic', 'btnMute', 'muteIcon', 'muteLabel', 'btnSettings',
       'settingsOverlay', 'settingsSheet', 'closeSettingsBtn',
       'setProvider', 'googleKeyField', 'openaiKeyField',
       'setApiKey', 'setOpenaiApiKey', 'btnFetchModels', 'modelsCacheInfo',
@@ -1390,7 +1535,9 @@
       'openaiTtsBlock', 'setOpenaiTtsModelSelect', 'setOpenaiTtsModel', 'setOpenaiTtsVoice',
       'openaiRealtimeBlock', 'setOpenaiRealtimeSelect', 'setOpenaiRealtimeModel', 'setOpenaiRealtimeVoice',
       'openaiRealtimeStatusText', 'btnOpenaiRealtimeConnect',
-      'setGoogleSearch', 'setCurrentGame', 'setSarcasm', 'sarcasmVal',
+      'setGoogleSearch', 'setOpenaiSearchDepth', 'setHistoryLength', 'historyLenVal', 'setShowTokenUsage',
+      'setCurrentGame', 'setSarcasm', 'sarcasmVal',
+      'setCameraDevice', 'btnRefreshCameras', 'setFrameSize',
       'setAutoComment', 'setPollInterval', 'pollVal', 'setMotionThreshold', 'motionThreshVal',
       'setSilenceTimeout', 'silenceVal',
       'setSpeechPause', 'speechPauseVal', 'setVoiceInterrupt', 'setFillers',
@@ -1402,7 +1549,13 @@
   /* ================== STORAGE ================== */
   function loadSettings() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+      let raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        for (const k of LEGACY_STORAGE_KEYS) {
+          raw = localStorage.getItem(k);
+          if (raw) break;
+        }
+      }
       if (!raw) return { ...DEFAULT_SETTINGS };
       return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
     } catch {
@@ -1454,6 +1607,10 @@
     try { localStorage.setItem(OPENAI_MODELS_CACHE_KEY, JSON.stringify(openaiModelsCache)); } catch {}
   }
 
+  function getHistoryLimit() {
+    return Math.max(4, Math.min(24, Number(settings.historyLength) || 12));
+  }
+
   function loadHistory() {
     try {
       const raw = localStorage.getItem(HISTORY_KEY);
@@ -1479,7 +1636,7 @@
     return settings.provider === 'openai' ? oaiConnected : liveConnected;
   }
 
-  /* ================== AUDIO UNLOCK (Fixes NotAllowedError) ================== */
+  /* ================== AUDIO UNLOCK & PURE MEASUREMENT ANALYSER ================== */
   function ensureAudioContext() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
@@ -1487,11 +1644,11 @@
       sharedAudioCtx = new AC();
     }
     if (!sharedAnalyser) {
+      // Pure measurement tap — NOT connected to destination to avoid WebRTC double-audio echo
       sharedAnalyser = sharedAudioCtx.createAnalyser();
       sharedAnalyser.fftSize = 256;
-      sharedAnalyser.smoothingTimeConstant = 0.65;
+      sharedAnalyser.smoothingTimeConstant = 0.62;
       analyserData = new Uint8Array(sharedAnalyser.frequencyBinCount);
-      sharedAnalyser.connect(sharedAudioCtx.destination);
     }
     if (sharedAudioCtx.state === 'suspended') {
       sharedAudioCtx.resume().catch(() => {});
@@ -1508,7 +1665,7 @@
         const v = (analyserData[i] - 128) / 128;
         sum += v * v;
       }
-      return Math.min(1, Math.sqrt(sum / analyserData.length) * 3.8);
+      return Math.min(1, Math.sqrt(sum / analyserData.length) * 4.0);
     } catch {
       return 0;
     }
@@ -1519,7 +1676,6 @@
       const ctx = ensureAudioContext();
       if (ctx) {
         if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-        // Play a 1-sample silent buffer synchronously within the user gesture
         const buf = ctx.createBuffer(1, 1, 22050);
         const src = ctx.createBufferSource();
         src.buffer = buf;
@@ -1552,14 +1708,22 @@
     el.statusDot.className = 'status-dot' + (state !== 'ready' ? ' ' + state : '');
   }
 
-  function setEmotion(emo, pose = null) {
+  function setEmotion(emo) {
     if (!EMOTION_META[emo]) emo = 'calm';
     currentEmotion = emo;
-    currentPose = pose || (Math.floor(Math.random() * 5) + 1);
     const meta = EMOTION_META[emo];
     el.emotionLabel.textContent = meta.label;
-    el.poseLabel.textContent = '#' + currentPose;
     document.documentElement.style.setProperty('--eva-border', meta.color);
+  }
+
+  function formatUsageLabel(usage) {
+    if (!usage) return '';
+    const inp = usage.input_tokens ?? usage.prompt_tokens ?? usage.promptTokenCount ?? null;
+    const out = usage.output_tokens ?? usage.completion_tokens ?? usage.candidatesTokenCount ?? null;
+    const tot = usage.total_tokens ?? usage.totalTokenCount ?? ((inp != null && out != null) ? (inp + out) : null);
+    if (inp != null && out != null) return `⚡ ${inp}→${out} (${tot} tok)`;
+    if (tot != null) return `⚡ ${tot} tok`;
+    return '';
   }
 
   function appendMsg(role, text, opts = {}) {
@@ -1581,6 +1745,16 @@
       badge.className = 'msg-search-tag';
       badge.textContent = '🔍 поиск';
       div.appendChild(badge);
+    }
+
+    if (opts.usage && settings.showTokenUsage) {
+      const uText = formatUsageLabel(opts.usage);
+      if (uText) {
+        const uBadge = document.createElement('span');
+        uBadge.className = 'msg-usage-tag';
+        uBadge.textContent = uText;
+        div.appendChild(uBadge);
+      }
     }
 
     if (opts.actionLabel && typeof opts.onAction === 'function') {
@@ -1607,6 +1781,16 @@
     isSpeaking = speaking;
     el.evaCard.classList.toggle('speaking', speaking);
     el.stopSpeakBtn.classList.toggle('visible', speaking);
+
+    // Pause / resume REST speech recognition cleanly to prevent self-echo loops (v2.0)
+    if (settings.mode !== 'live' && micDesired && !settings.voiceInterrupt) {
+      if (speaking || isFillerSpeaking) {
+        pauseRecognitionForSpeech();
+      } else {
+        resumeRecognitionAfterSpeech();
+      }
+    }
+
     if (speaking) {
       setStatus('Ева говорит', 'speaking');
     } else if (isAnyLiveConnected()) {
@@ -1620,63 +1804,171 @@
     }
   }
 
-  /* ================== PIXEL-ART EVA ENGINE v1.5 (96×78, 6 emotions × 5 poses = 30) ================== */
-  // Pose definitions: each emotion has 5 distinct anatomical poses (#1..#5)
-  const EVA_POSE_PACKS = {
-    1: { name: 'relaxed',    hx: 0,  hy: 0,  bodyShift: 0,  handMode: 'gamepad',   headTurn: 0  },
-    2: { name: 'chin_rest',  hx: -2, hy: 1,  bodyShift: -1, handMode: 'chin',      headTurn: -1 },
-    3: { name: 'coffee_sip', hx: 2,  hy: 0,  bodyShift: 1,  handMode: 'coffee',    headTurn: 1  },
-    4: { name: 'wave',       hx: 0,  hy: -1, bodyShift: 0,  handMode: 'wave',      headTurn: 0  },
-    5: { name: 'headphone',  hx: -1, hy: 1,  bodyShift: 0,  handMode: 'headphone', headTurn: -1 }
-  };
+  /* ================== PSEUDO-LIVE2D LAYERED ART ENGINE (v2.0 16:9, 20 FRAMES) ================== */
+  function preloadEvaSprites() {
+    evaSpritesLoaded = 0;
+    evaSpritesFailed = 0;
+    for (const [key, src] of Object.entries(EVA_ASSET_FILES)) {
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => {
+        evaSprites[key] = img;
+        evaSpritesLoaded++;
+        if (el.poseLabel) {
+          el.poseLabel.textContent = evaSpritesLoaded >= evaSpritesTotal
+            ? 'LIVE2D'
+            : `${evaSpritesLoaded}/${evaSpritesTotal}`;
+        }
+      };
+      img.onerror = () => {
+        evaSpritesFailed++;
+        if (el.poseLabel && evaSpritesLoaded === 0) {
+          el.poseLabel.textContent = 'NO ART';
+        }
+      };
+      img.src = src;
+    }
+  }
 
-  // Emotion packs: combined with every pose + procedural animations
-  const EVA_EMOTION_PACKS = {
-    calm:  { eyeH: 6, lidTop: 0, browY: 0,  browTilt: 0,  blush: 0.45, mouth: 'soft',  gazeBiasX: 0,  fx: null    },
-    smug:  { eyeH: 5, lidTop: 2, browY: 0,  browTilt: 1,  blush: 0.55, mouth: 'smirk', gazeBiasX: 1,  fx: 'glint' },
-    shock: { eyeH: 7, lidTop: 0, browY: -2, browTilt: 0,  blush: 0.70, mouth: 'openO', gazeBiasX: 0,  fx: 'excl'  },
-    happy: { eyeH: 6, lidTop: 0, browY: -1, browTilt: -1, blush: 0.85, mouth: 'smile', gazeBiasX: 0,  fx: 'spark' },
-    think: { eyeH: 6, lidTop: 1, browY: -1, browTilt: 1,  blush: 0.35, mouth: 'hmm',   gazeBiasX: 2,  fx: 'dots'  },
-    bored: { eyeH: 4, lidTop: 2, browY: 1,  browTilt: 0,  blush: 0.25, mouth: 'flat',  gazeBiasX: -1, fx: 'zzz'   }
-  };
-
-  // Procedural animation state (blinking, natural glances, head micro-turns)
-  let blinkPhase = 0; // 0 = open, 1 = half, 2 = closed
-  let nextBlinkTs = 1800;
+  // Procedural animation state (full 20-frame pseudo-Live2D)
+  let blinkPhase = 0; // 0 = open, 1 = half-closing, 2 = closed, 3 = half-opening
+  let nextBlinkTs = 2200;
   let blinkStepTs = 0;
-  let gazeTargetX = 0;
-  let gazeTargetY = 0;
-  let gazeCurX = 0;
-  let gazeCurY = 0;
-  let nextGazeTs = 2400;
+  let doubleBlinkPending = false;
+  let lookAtUserUntil = 0;
+  let nextCasualGlanceTs = 5500;
   let animTick = 0;
+  let lastFrameTs = 0;
 
-  function px(ctx, x, y, w, h, color) {
-    ctx.fillStyle = color;
-    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  function triggerLookAtUser(durationMs = 4200) {
+    const until = performance.now() + durationMs;
+    if (until > lookAtUserUntil) lookAtUserUntil = until;
+  }
+
+  function isLookingAtUser(ts) {
+    return ts < lookAtUserUntil;
+  }
+
+  function resolveDesiredFrameKey(ts) {
+    const activeSpeech = isSpeaking || isFillerSpeaking;
+    const talking = activeSpeech && lipSyncEnergy > 0.13;
+    const looking = isLookingAtUser(ts);
+
+    if (currentEmotion === 'calm') {
+      if (talking) {
+        if (lipSyncEnergy > 0.30 && evaSprites.calm_talk2) return 'calm_talk2';
+        if (evaSprites.calm_talk1) return 'calm_talk1';
+      }
+      if (looking && evaSprites.calm_look) return 'calm_look';
+      return 'calm';
+    }
+    if (currentEmotion === 'smug') {
+      if (talking && evaSprites.smug_talk) return 'smug_talk';
+      if (looking && evaSprites.smug_look) return 'smug_look';
+      return evaSprites.smug ? 'smug' : 'calm';
+    }
+    if (currentEmotion === 'happy') {
+      if (talking && evaSprites.happy_talk) return 'happy_talk';
+      return evaSprites.happy ? 'happy' : 'calm';
+    }
+    if (currentEmotion === 'shock') {
+      if (talking && evaSprites.shock_talk) return 'shock_talk';
+      return evaSprites.shock ? 'shock' : 'calm';
+    }
+    if (currentEmotion === 'think') {
+      if (talking && evaSprites.think_talk) return 'think_talk';
+      return evaSprites.think ? 'think' : 'calm';
+    }
+    if (currentEmotion === 'bored') {
+      if (talking && evaSprites.bored_talk) return 'bored_talk';
+      return evaSprites.bored ? 'bored' : 'calm';
+    }
+    return 'calm';
+  }
+
+  function drawSteamWisps(ctx, W, H, t) {
+    // Coffee mug sits in the bottom-right corner (~89.5% X, ~87% Y)
+    const baseX = W * 0.895;
+    const baseY = H * 0.85;
+    ctx.save();
+    for (let i = 0; i < 3; i++) {
+      const phase = ((t * 0.38 + i * 0.33) % 1);
+      const alpha = Math.sin(phase * Math.PI) * 0.22;
+      const y = baseY - phase * (H * 0.16);
+      const x = baseX + Math.sin(t * 1.9 + i * 2.1 + phase * 4.0) * 6;
+      const r = 6 + phase * 11;
+      const grad = ctx.createRadialGradient(x, y, 1, x, y, r);
+      grad.addColorStop(0, `rgba(241, 245, 249, ${alpha.toFixed(3)})`);
+      grad.addColorStop(1, 'rgba(241, 245, 249, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function updateSignalBars(energy) {
+    if (!el.evaSignal) return;
+    const bars = el.evaSignal.children;
+    for (let i = 0; i < bars.length; i++) {
+      const h = isSpeaking
+        ? Math.max(3, Math.min(10, Math.round(3 + energy * 7 * (0.65 + 0.35 * Math.sin(animTick * 12 + i * 1.4)))))
+        : [4, 6, 8, 5][i];
+      bars[i].style.height = h + 'px';
+    }
   }
 
   function drawEvaFrame(ts) {
+    const dt = lastFrameTs ? Math.min(0.1, (ts - lastFrameTs) / 1000) : 0.016;
+    lastFrameTs = ts;
     animTick = ts * 0.001;
+
     const canvas = el.evaCanvas;
-    if (!canvas) return;
+    if (!canvas) {
+      requestAnimationFrame(drawEvaFrame);
+      return;
+    }
     const ctx = canvas.getContext('2d');
-    const W = canvas.width;  // 96
-    const H = canvas.height; // 78
+    const W = canvas.width;  // 640
+    const H = canvas.height; // 360
 
     // Sample real audio energy when playing TTS / Live / Realtime
-    const realEnergy = sampleAudioEnergy();
-    if (realEnergy > 0.02) {
-      lipSyncEnergy = lipSyncEnergy * 0.45 + realEnergy * 0.55;
-    } else if (isSpeaking) {
-      // Smooth procedural cadence fallback for browser speechSynthesis
-      const cadence = 0.5 + 0.35 * Math.sin(animTick * 17.5) + 0.2 * Math.sin(animTick * 29.0);
-      lipSyncEnergy = Math.max(0, cadence * 0.65);
-    } else {
-      lipSyncEnergy *= 0.72;
+    const realEnergy = isMuted ? 0 : sampleAudioEnergy();
+
+    // OpenAI Realtime speaking synchronization (v2.0): keep active until audio truly stops + ~450ms tail
+    if (settings.mode === 'live' && settings.provider === 'openai' && oaiConnected) {
+      if (realEnergy > 0.025) {
+        oaiLastAudioTs = ts;
+        if (!isSpeaking) updateSpeakingUI(true);
+      } else if (isSpeaking && !oaiAudioPlaying && (ts - oaiLastAudioTs) > 450) {
+        updateSpeakingUI(false);
+      }
     }
 
-    // 2-stage smooth blinking
+    if (realEnergy > 0.02) {
+      lipSyncEnergy = lipSyncEnergy * 0.38 + realEnergy * 0.62;
+    } else if (isSpeaking || isFillerSpeaking) {
+      // Natural syllable envelope that dips cleanly so mouth opens & closes realistically
+      const syllable = 0.5 + 0.5 * Math.sin(animTick * 15.5);
+      const microPause = 0.5 + 0.5 * Math.sin(animTick * 4.2 + 0.8);
+      const accent = 0.5 + 0.5 * Math.sin(animTick * 24.0);
+      lipSyncEnergy = Math.max(0, syllable * (0.25 + 0.75 * microPause) * (0.65 + 0.35 * accent) * 0.68);
+    } else {
+      lipSyncEnergy *= 0.70;
+    }
+
+    updateSignalBars(lipSyncEnergy);
+
+    // Periodic casual eye-contact glances toward the user while idle
+    if (!isSpeaking && !isFillerSpeaking && ts > nextCasualGlanceTs) {
+      if (currentEmotion === 'calm' || currentEmotion === 'smug') {
+        lookAtUserUntil = ts + 2400 + Math.random() * 2000;
+      }
+      nextCasualGlanceTs = ts + 8500 + Math.random() * 6500;
+    }
+
+    // 3-stage smooth natural blinking with occasional double-blink
     if (blinkPhase === 0 && ts > nextBlinkTs) {
       blinkPhase = 1;
       blinkStepTs = ts + 45;
@@ -1688,390 +1980,111 @@
       blinkStepTs = ts + 45;
     } else if (blinkPhase === 3 && ts > blinkStepTs) {
       blinkPhase = 0;
-      nextBlinkTs = ts + 2300 + Math.random() * 3400;
-    }
-
-    // Periodic natural gaze / micro-turn shifts
-    const emoPack = EVA_EMOTION_PACKS[currentEmotion] || EVA_EMOTION_PACKS.calm;
-    const posePack = EVA_POSE_PACKS[((currentPose - 1) % 5) + 1] || EVA_POSE_PACKS[1];
-
-    if (ts > nextGazeTs) {
-      const choices = [-1, 0, 0, 1];
-      gazeTargetX = choices[Math.floor(Math.random() * choices.length)] + emoPack.gazeBiasX;
-      gazeTargetX = Math.max(-2, Math.min(2, gazeTargetX));
-      gazeTargetY = (currentEmotion === 'think' && Math.random() > 0.35) ? -1 : (Math.random() > 0.8 ? 1 : 0);
-      nextGazeTs = ts + 2200 + Math.random() * 2800;
-    }
-    gazeCurX += (gazeTargetX - gazeCurX) * 0.12;
-    gazeCurY += (gazeTargetY - gazeCurY) * 0.12;
-
-    // Continuous natural procedural motion
-    const breathFloat = Math.sin(animTick * 2.3);
-    const breathPx = breathFloat > 0.35 ? 1 : 0;
-    const idleHeadTurn = Math.round(Math.sin(animTick * 0.95) * 0.8) + posePack.headTurn;
-    const talkNod = isSpeaking && lipSyncEnergy > 0.18 ? (Math.sin(animTick * 12) > 0.35 ? 1 : 0) : 0;
-    const hairSway = Math.round(Math.sin(animTick * 2.3 - 0.8) * 0.8);
-
-    const cx = 48 + posePack.hx + Math.round(idleHeadTurn * 0.6); // horizontal center of head
-    const headY = 14 + posePack.hy + talkNod;
-    const bodyY = 44 + breathPx;
-    const bodyX = 48 + posePack.bodyShift;
-
-    // ===== 1. STREAMER ROOM BACKGROUND =====
-    px(ctx, 0, 0, W, H, '#0b1120');
-    px(ctx, 0, 0, W, 24, '#131c31');
-    px(ctx, 0, 22, W, 1, EMOTION_META[currentEmotion]?.color || '#22c55e');
-    px(ctx, 0, 23, W, 1, '#ec4899');
-    // Ambient neon glow strip reflection
-    px(ctx, 0, 24, W, 2, 'rgba(236, 72, 153, 0.16)');
-
-    // Left wall shelf with mini game console & pixel plant
-    px(ctx, 5, 11, 18, 2, '#273549');
-    px(ctx, 7, 13, 2, 2, '#1e293b');
-    px(ctx, 19, 13, 2, 2, '#1e293b');
-    // Mini plant pot
-    px(ctx, 7, 8, 4, 3, '#b45309');
-    px(ctx, 7, 6, 2, 2, '#22c55e');
-    px(ctx, 9, 5, 2, 3, '#4ade80');
-    // Mini pixel console/figure
-    px(ctx, 14, 7, 6, 4, '#38bdf8');
-    px(ctx, 15, 8, 4, 2, '#0f172a');
-    px(ctx, 16, 9, 2, 1, '#f43f5e');
-
-    // Top-right reactive RGB audio equalizer (5 bars)
-    const eqColors = ['#f43f5e', '#f97316', '#eab308', '#22c55e', '#38bdf8'];
-    for (let i = 0; i < 5; i++) {
-      const wave = isSpeaking
-        ? (4 + Math.floor((0.4 + lipSyncEnergy) * Math.abs(Math.sin(animTick * 11 + i * 1.2)) * 9))
-        : (2 + Math.floor((Math.sin(animTick * 2.1 + i * 0.9) + 1) * 2.2));
-      const bh = Math.min(12, wave);
-      px(ctx, 73 + i * 4, 16 - bh, 3, bh, eqColors[i]);
-    }
-
-    // ===== 2. BACK HAIR VOLUME (DARK GINGER / AUBURN) =====
-    // Wide lush silhouette behind head & shoulders
-    px(ctx, cx - 19, headY + 4, 38, 36, '#6e210e');
-    px(ctx, cx - 21, headY + 10, 42, 32, '#7c2510');
-    px(ctx, cx - 18, headY + 2, 36, 26, '#9a3412');
-    // Soft wavy back hair ends behind hoodie shoulders
-    px(ctx, cx - 22 + hairSway, headY + 34, 8, 12, '#6e210e');
-    px(ctx, cx + 14 + hairSway, headY + 34, 8, 12, '#6e210e');
-
-    // ===== 3. OVERSIZED DARK-GREEN HOODIE TORSO & SHOULDERS =====
-    // Outer shoulders & sleeves
-    px(ctx, bodyX - 23, bodyY + 3, 46, 22, '#0f3d21');
-    px(ctx, bodyX - 21, bodyY + 1, 42, 23, '#14532d');
-    px(ctx, bodyX - 18, bodyY + 2, 36, 22, '#166534');
-    // Soft chest lighting
-    px(ctx, bodyX - 12, bodyY + 5, 24, 16, '#15803d');
-    px(ctx, bodyX - 10, bodyY + 6, 20, 13, '#166534');
-    // Cozy hood collar folds around neck
-    px(ctx, bodyX - 13, bodyY - 1, 26, 6, '#0f3d21');
-    px(ctx, bodyX - 11, bodyY, 22, 5, '#14532d');
-    // Hoodie drawstrings with neon green aglets
-    px(ctx, bodyX - 5, bodyY + 4, 2, 13, '#e2e8f0');
-    px(ctx, bodyX + 3, bodyY + 4, 2, 13, '#e2e8f0');
-    px(ctx, bodyX - 5, bodyY + 17, 2, 2, '#4ade80');
-    px(ctx, bodyX + 3, bodyY + 17, 2, 2, '#4ade80');
-
-    // ===== 4. NECK & HEADPHONES BAND =====
-    px(ctx, cx - 4, headY + 26, 8, 6, '#e6ae8c');
-    px(ctx, cx - 4, headY + 26, 8, 2, '#d19370'); // soft chin cast shadow
-
-    // Headphones headband over crown
-    px(ctx, cx - 17, headY - 4, 34, 5, '#1e293b');
-    px(ctx, cx - 15, headY - 5, 30, 3, '#334155');
-    // Neon accent glow on headband
-    px(ctx, cx - 11, headY - 4, 22, 1, '#f97316');
-    px(ctx, cx - 18, headY, 3, 9, '#1e293b');
-    px(ctx, cx + 15, headY, 3, 9, '#1e293b');
-
-    // ===== 5. FEMININE FACE (SOFTER CONTOUR & TAPERED CHIN) =====
-    // Main oval face
-    px(ctx, cx - 12, headY + 5, 24, 17, '#fde0c6');
-    px(ctx, cx - 11, headY + 22, 22, 3, '#fde0c6');
-    px(ctx, cx - 9,  headY + 25, 18, 2, '#fde0c6');
-    px(ctx, cx - 6,  headY + 27, 12, 1, '#f5c29f'); // gentle feminine chin curve
-    // Subtle cheek/jaw warmth
-    px(ctx, cx - 11, headY + 22, 2, 2, '#f5c29f');
-    px(ctx, cx + 9,  headY + 22, 2, 2, '#f5c29f');
-
-    // Soft pink cheek blush (intensity driven by emotion)
-    ctx.fillStyle = `rgba(244, 114, 140, ${emoPack.blush})`;
-    ctx.fillRect(Math.round(cx - 10), Math.round(headY + 18), 4, 2);
-    ctx.fillRect(Math.round(cx + 6),  Math.round(headY + 18), 4, 2);
-
-    // Delicate tiny nose pixel
-    px(ctx, cx + Math.round(idleHeadTurn * 0.4), headY + 17, 1, 2, '#e2a885');
-
-    // ===== 6. EYES (HETEROCHROMIA: LEFT GREEN, RIGHT BLUE + FEMININE LASHES) =====
-    const eyeBaseY = headY + 12;
-    const lEyeX = cx - 9 + Math.round(idleHeadTurn * 0.5);
-    const rEyeX = cx + 3 + Math.round(idleHeadTurn * 0.5);
-    const eyeW = 6;
-    const eyeH = emoPack.eyeH;
-
-    const happyClosed = currentEmotion === 'happy' && (currentPose === 1 || currentPose === 4) && !isSpeaking;
-
-    if (blinkPhase === 2 || happyClosed) {
-      // Closed expressive curved lash line
-      if (happyClosed) {
-        // Happy smiling arcs (^ ^)
-        px(ctx, lEyeX,     eyeBaseY + 2, 2, 1, '#2a1812');
-        px(ctx, lEyeX + 2, eyeBaseY + 1, 2, 1, '#2a1812');
-        px(ctx, lEyeX + 4, eyeBaseY + 2, 2, 1, '#2a1812');
-        px(ctx, rEyeX,     eyeBaseY + 2, 2, 1, '#2a1812');
-        px(ctx, rEyeX + 2, eyeBaseY + 1, 2, 1, '#2a1812');
-        px(ctx, rEyeX + 4, eyeBaseY + 2, 2, 1, '#2a1812');
+      if (doubleBlinkPending) {
+        doubleBlinkPending = false;
+        nextBlinkTs = ts + 160;
       } else {
-        // Blink closed with cute side lash flick
-        px(ctx, lEyeX - 1, eyeBaseY + 3, 7, 1, '#2a1812');
-        px(ctx, lEyeX,     eyeBaseY + 4, 5, 1, '#6e210e');
-        px(ctx, rEyeX,     eyeBaseY + 3, 7, 1, '#2a1812');
-        px(ctx, rEyeX + 1, eyeBaseY + 4, 5, 1, '#6e210e');
+        doubleBlinkPending = Math.random() < 0.22;
+        nextBlinkTs = ts + 2500 + Math.random() * 3400;
       }
+    }
+
+    // Determine target sprite & smooth crossfade
+    const desiredKey = resolveDesiredFrameKey(ts);
+    if (desiredKey !== activeFrameKey && evaSprites[desiredKey]) {
+      prevFrameKey = activeFrameKey;
+      activeFrameKey = desiredKey;
+      frameBlendAlpha = 0;
+    }
+    if (frameBlendAlpha < 1) {
+      const fadeSpeed = isSpeaking ? 15 : 7.5; // snappy for lip-sync, silky for emotions & eye contact
+      frameBlendAlpha = Math.min(1, frameBlendAlpha + dt * fadeSpeed);
+    }
+
+    // Clear canvas
+    ctx.fillStyle = '#0b1120';
+    ctx.fillRect(0, 0, W, H);
+
+    const activeImg = evaSprites[activeFrameKey] || evaSprites.calm;
+    const prevImg = evaSprites[prevFrameKey] || activeImg;
+
+    if (!activeImg) {
+      // Friendly placeholder while assets load or if eva-assets/ is missing
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 18px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        evaSpritesFailed > 0
+          ? 'Положи папку eva-assets/ рядом с index.html'
+          : 'Загрузка Евы v2.0...',
+        W / 2,
+        H / 2
+      );
+      requestAnimationFrame(drawEvaFrame);
+      return;
+    }
+
+    // Procedural pseudo-Live2D transform: gentle breathing + 2.5D micro-sway + talk bounce
+    const breath = Math.sin(animTick * 2.1);
+    const sway = Math.sin(animTick * 0.85);
+    const talkBounce = (isSpeaking || isFillerSpeaking) ? Math.sin(animTick * 13) * lipSyncEnergy * 2.2 : 0;
+
+    // Slight zoom (1.03) gives clean bleed margin so swaying never exposes black edges
+    const baseScale = 1.032;
+    const scaleX = baseScale + breath * 0.003;
+    const scaleY = baseScale + breath * 0.008;
+    const tx = sway * 3.0;
+    const ty = -breath * 1.8 - talkBounce;
+    const rot = sway * 0.0045 + ((isSpeaking || isFillerSpeaking) ? Math.sin(animTick * 6.5) * lipSyncEnergy * 0.006 : 0);
+
+    ctx.save();
+    ctx.translate(W / 2 + tx, H * 0.88 + ty);
+    ctx.rotate(rot);
+    ctx.scale(scaleX, scaleY);
+    ctx.translate(-W / 2, -H * 0.88);
+
+    // Base previous frame
+    if (frameBlendAlpha < 1 && prevImg) {
+      ctx.globalAlpha = 1;
+      ctx.drawImage(prevImg, 0, 0, W, H);
+      ctx.globalAlpha = frameBlendAlpha;
+      ctx.drawImage(activeImg, 0, 0, W, H);
+      ctx.globalAlpha = 1;
     } else {
-      const halfLid = (blinkPhase === 1 || blinkPhase === 3) ? 2 : emoPack.lidTop;
-      const visH = Math.max(2, eyeH - halfLid);
-      const topY = eyeBaseY + halfLid;
-
-      // White sclera
-      px(ctx, lEyeX, topY, eyeW, visH, '#ffffff');
-      px(ctx, rEyeX, topY, eyeW, visH, '#ffffff');
-
-      // Irises with natural gaze offset
-      const gx = Math.max(-1, Math.min(1, Math.round(gazeCurX * 0.6)));
-      const gy = Math.max(-1, Math.min(1, Math.round(gazeCurY)));
-      const lIrisX = Math.max(lEyeX, Math.min(lEyeX + eyeW - 4, lEyeX + 1 + gx));
-      const rIrisX = Math.max(rEyeX, Math.min(rEyeX + eyeW - 4, rEyeX + 1 + gx));
-      const irisY = Math.max(topY, Math.min(topY + visH - 3, topY + (gy > 0 ? 1 : 0)));
-      const irisH = Math.min(visH, 4);
-
-      // Left eye: vibrant emerald green
-      px(ctx, lIrisX,     irisY,     4, irisH, '#16a34a');
-      px(ctx, lIrisX + 1, irisY + 1, 2, Math.max(1, irisH - 2), '#052e16'); // pupil
-      if (irisH >= 3) px(ctx, lIrisX + 1, irisY + irisH - 1, 2, 1, '#86efac'); // lower emerald glow
-      px(ctx, lIrisX, irisY, 1, 1, '#ffffff'); // catchlight sparkle
-
-      // Right eye: bright sky blue
-      px(ctx, rIrisX,     irisY,     4, irisH, '#0284c7');
-      px(ctx, rIrisX + 1, irisY + 1, 2, Math.max(1, irisH - 2), '#082f49'); // pupil
-      if (irisH >= 3) px(ctx, rIrisX + 1, irisY + irisH - 1, 2, 1, '#bae6fd'); // lower sky glow
-      px(ctx, rIrisX, irisY, 1, 1, '#ffffff'); // catchlight sparkle
-
-      // Soft feminine winged upper eyelashes
-      px(ctx, lEyeX - 1, topY - 1, eyeW + 1, 1, '#26140f');
-      px(ctx, lEyeX - 1, topY,     1, 1, '#26140f'); // outer wing left
-      px(ctx, rEyeX,     topY - 1, eyeW + 1, 1, '#26140f');
-      px(ctx, rEyeX + eyeW, topY,  1, 1, '#26140f'); // outer wing right
-
-      // Eyelid skin fold for smug / bored / half-blink
-      if (halfLid > 0) {
-        px(ctx, lEyeX, eyeBaseY, eyeW, halfLid, '#f5c29f');
-        px(ctx, rEyeX, eyeBaseY, eyeW, halfLid, '#f5c29f');
-      }
+      ctx.drawImage(activeImg, 0, 0, W, H);
     }
 
-    // Expressive soft auburn eyebrows
-    const browY = headY + 9 + emoPack.browY;
-    px(ctx, lEyeX, browY + (emoPack.browTilt > 0 ? 1 : 0), 5, 1, '#8a2c12');
-    px(ctx, rEyeX + 1, browY + (emoPack.browTilt < 0 ? 1 : 0), 5, 1, '#8a2c12');
-    if (emoPack.browTilt === 1) {
-      // Sassy arched right brow for smug/think
-      px(ctx, rEyeX + 2, browY - 1, 3, 1, '#8a2c12');
+    // Natural blink overlay across all 5 blinkable emotions (calm, smug, happy, think, bored)
+    const blinkKey = BLINK_MAP[currentEmotion];
+    const mouthClosedEnough = !(isSpeaking || isFillerSpeaking) || lipSyncEnergy < 0.13;
+    if (blinkPhase > 0 && blinkKey && evaSprites[blinkKey] && mouthClosedEnough) {
+      const blinkAlpha = blinkPhase === 2 ? 0.96 : 0.48;
+      ctx.globalAlpha = blinkAlpha;
+      ctx.drawImage(evaSprites[blinkKey], 0, 0, W, H);
+      ctx.globalAlpha = 1;
     }
 
-    // ===== 7. FEMININE LIPS & AUDIO-REACTIVE LIP-SYNC =====
-    const mx = cx - 3 + Math.round(idleHeadTurn * 0.4);
-    const my = headY + 21;
-    const talkLevel = isSpeaking ? (lipSyncEnergy > 0.30 ? 2 : lipSyncEnergy > 0.08 ? 1 : 0) : 0;
+    // Live coffee steam wisps
+    drawSteamWisps(ctx, W, H, animTick);
 
-    if (talkLevel === 2) {
-      px(ctx, mx,     my,     6, 4, '#7f1d1d');
-      px(ctx, mx + 1, my,     4, 1, '#f8fafc'); // hint of upper teeth
-      px(ctx, mx + 1, my + 2, 4, 2, '#f87171'); // warm tongue
-      px(ctx, mx,     my - 1, 6, 1, '#d97373'); // soft lip outline
-    } else if (talkLevel === 1) {
-      px(ctx, mx + 1, my,     4, 3, '#7f1d1d');
-      px(ctx, mx + 2, my + 2, 2, 1, '#f87171');
-      px(ctx, mx + 1, my - 1, 4, 1, '#d97373');
-    } else if (emoPack.mouth === 'smile') {
-      px(ctx, mx,     my,     1, 1, '#b94a52');
-      px(ctx, mx + 1, my + 1, 4, 1, '#d96b70');
-      px(ctx, mx + 5, my,     1, 1, '#b94a52');
-      px(ctx, mx + 2, my + 2, 2, 1, '#f49ca0');
-    } else if (emoPack.mouth === 'smirk') {
-      px(ctx, mx,     my + 1, 4, 1, '#b94a52');
-      px(ctx, mx + 4, my,     2, 1, '#b94a52');
-      px(ctx, mx + 2, my + 2, 2, 1, '#e89598');
-    } else if (emoPack.mouth === 'openO') {
-      px(ctx, mx + 1, my,     4, 3, '#7f1d1d');
-      px(ctx, mx + 2, my + 2, 2, 1, '#f87171');
-    } else if (emoPack.mouth === 'hmm') {
-      px(ctx, mx + 2, my + 1, 3, 1, '#b94a52');
-    } else if (emoPack.mouth === 'flat') {
-      px(ctx, mx + 1, my + 1, 4, 1, '#b94a52');
-    } else {
-      // Soft calm smile
-      px(ctx, mx + 1, my + 1, 4, 1, '#d96b70');
-      px(ctx, mx + 2, my + 2, 2, 1, '#f4a2a6');
+    ctx.restore();
+
+    // Subtle speaking neon rim glow
+    if (isSpeaking && lipSyncEnergy > 0.05) {
+      const glowAlpha = Math.min(0.32, lipSyncEnergy * 0.4);
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, `rgba(56, 189, 248, ${glowAlpha.toFixed(3)})`);
+      grad.addColorStop(0.5, 'rgba(56, 189, 248, 0)');
+      grad.addColorStop(1, `rgba(236, 72, 153, ${(glowAlpha * 0.8).toFixed(3)})`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
     }
-
-    // ===== 8. LAYERED HAIR CROWN, BANGS & LONG FRONT LOCKS OVER HOODIE! =====
-    // Hair crown & volume on top
-    px(ctx, cx - 15, headY - 1, 30, 8, '#b43c12');
-    px(ctx, cx - 13, headY - 2, 26, 4, '#c2410c');
-    // Glossy ginger hair highlights
-    px(ctx, cx - 10, headY,     7, 2, '#ea580c');
-    px(ctx, cx + 2,  headY,     8, 2, '#ea580c');
-    px(ctx, cx - 8,  headY,     3, 1, '#fb923c');
-    px(ctx, cx + 5,  headY,     3, 1, '#fb923c');
-
-    // Wispy feminine bangs across forehead
-    px(ctx, cx - 12, headY + 6, 5, 4, '#c2410c');
-    px(ctx, cx - 6,  headY + 6, 4, 5, '#b43c12');
-    px(ctx, cx - 1,  headY + 6, 5, 4, '#c2410c');
-    px(ctx, cx + 5,  headY + 6, 4, 5, '#b43c12');
-    px(ctx, cx + 9,  headY + 6, 4, 4, '#c2410c');
-    // Bangs tips
-    px(ctx, cx - 5,  headY + 10, 2, 2, '#9a3412');
-    px(ctx, cx + 6,  headY + 10, 2, 2, '#9a3412');
-
-    // Side hair framing the cheeks
-    px(ctx, cx - 16, headY + 6,  5, 22, '#b43c12');
-    px(ctx, cx + 11, headY + 6,  5, 22, '#b43c12');
-    px(ctx, cx - 13, headY + 10, 2, 17, '#c2410c');
-    px(ctx, cx + 11, headY + 10, 2, 17, '#c2410c');
-
-    // *** HERO DETAIL: LONG DARK-GINGER HAIR BROUGHT FORWARD OVER SHOULDERS & HOODIE! ***
-    // Left front long lock cascading over left shoulder & chest
-    const lLockX = cx - 18 + Math.round(hairSway * 0.5);
-    px(ctx, lLockX,     headY + 26, 8, 12, '#9a3412');
-    px(ctx, lLockX + 1, headY + 28, 6, 16, '#c2410c');
-    px(ctx, lLockX + 2 + hairSway, headY + 42, 6, 11, '#b43c12');
-    px(ctx, lLockX + 3 + hairSway, headY + 51, 4, 6,  '#9a3412');
-    px(ctx, lLockX + 4 + hairSway, headY + 56, 2, 3,  '#7c2510');
-    // Left lock highlight streak
-    px(ctx, lLockX + 3, headY + 31, 2, 10, '#ea580c');
-    px(ctx, lLockX + 4 + hairSway, headY + 44, 1, 7, '#f97316');
-
-    // Right front long lock cascading over right shoulder & chest
-    const rLockX = cx + 10 - Math.round(hairSway * 0.5);
-    px(ctx, rLockX,     headY + 26, 8, 12, '#9a3412');
-    px(ctx, rLockX + 1, headY + 28, 6, 16, '#c2410c');
-    px(ctx, rLockX - hairSway, headY + 42, 6, 11, '#b43c12');
-    px(ctx, rLockX + 1 - hairSway, headY + 51, 4, 6, '#9a3412');
-    px(ctx, rLockX + 2 - hairSway, headY + 56, 2, 3, '#7c2510');
-    // Right lock highlight streak
-    px(ctx, rLockX + 3, headY + 31, 2, 10, '#ea580c');
-    px(ctx, rLockX + 2 - hairSway, headY + 44, 1, 7, '#f97316');
-
-    // ===== 9. FULL-SIZE GAMING HEADPHONES WITH NEON ACCENT & BOOM MIC =====
-    // Earcups
-    px(ctx, cx - 20, headY + 9,  5, 14, '#1e293b');
-    px(ctx, cx - 19, headY + 10, 3, 12, '#334155');
-    px(ctx, cx - 19, headY + 12, 2, 8,  '#f97316'); // neon accent left
-    px(ctx, cx - 19, headY + 14, 1, 4,  '#fed7aa');
-
-    px(ctx, cx + 15, headY + 9,  5, 14, '#1e293b');
-    px(ctx, cx + 16, headY + 10, 3, 12, '#334155');
-    px(ctx, cx + 17, headY + 12, 2, 8,  '#f97316'); // neon accent right
-    px(ctx, cx + 18, headY + 14, 1, 4,  '#fed7aa');
-
-    // Slim boom microphone curving toward mouth
-    px(ctx, cx - 17, headY + 21, 9, 1, '#0f172a');
-    px(ctx, cx - 9,  headY + 22, 3, 2, '#334155');
-    px(ctx, cx - 7,  headY + 22, 1, 1, '#22c55e'); // tiny mic active LED
-
-    // ===== 10. POSE-SPECIFIC ANIMATED HANDS =====
-    const handOsc = Math.round(Math.sin(animTick * 4.5));
-    if (posePack.handMode === 'chin') {
-      // Pose #2: cute hand propped near chin
-      px(ctx, bodyX + 6, bodyY + 4, 8, 12, '#14532d'); // sleeve
-      px(ctx, cx + 2,    headY + 25, 6, 5, '#fde0c6'); // hand
-      px(ctx, cx + 3,    headY + 24, 2, 2, '#f5c29f');
-    } else if (posePack.handMode === 'wave') {
-      // Pose #4: playful waving / peace hand
-      const wx = bodyX + 20;
-      const wy = bodyY - 5 + handOsc;
-      px(ctx, wx - 2, wy + 7, 7, 13, '#166534'); // raised sleeve
-      px(ctx, wx,     wy + 1, 6, 6,  '#fde0c6'); // palm
-      px(ctx, wx,     wy - 3, 2, 4,  '#fde0c6'); // finger 1
-      px(ctx, wx + 3, wy - 3, 2, 4,  '#fde0c6'); // finger 2
-    } else if (posePack.handMode === 'headphone') {
-      // Pose #5: adjusting right headphone earcup
-      px(ctx, cx + 17, headY + 22, 6, 14, '#166534');
-      px(ctx, cx + 17, headY + 17 + (breathPx ? 0 : 1), 5, 6, '#fde0c6');
-    } else if (posePack.handMode === 'coffee') {
-      // Pose #3: reaching gently toward steaming coffee mug
-      px(ctx, 18, bodyY + 10, 9, 8, '#166534');
-      px(ctx, 14, bodyY + 12 + breathPx, 5, 5, '#fde0c6');
-    }
-
-    // ===== 11. EMOTION MICRO-EFFECTS =====
-    if (emoPack.fx === 'spark') {
-      const sp = Math.floor(animTick * 5) % 2;
-      px(ctx, cx + 19, headY + 2 + sp, 3, 1, '#fde047');
-      px(ctx, cx + 20, headY + 1 + sp, 1, 3, '#fde047');
-      px(ctx, cx - 22, headY + 4 - sp, 3, 1, '#fef08a');
-      px(ctx, cx - 21, headY + 3 - sp, 1, 3, '#fef08a');
-    } else if (emoPack.fx === 'excl') {
-      px(ctx, cx + 20, headY,     2, 6, '#f97316');
-      px(ctx, cx + 20, headY + 8, 2, 2, '#f97316');
-    } else if (emoPack.fx === 'dots') {
-      const d = Math.floor(animTick * 3) % 3;
-      for (let i = 0; i < 3; i++) {
-        px(ctx, cx + 18 + i * 4, headY + 2 - (i === d ? 1 : 0), 2, 2, i === d ? '#c084fc' : '#64748b');
-      }
-    } else if (emoPack.fx === 'glint') {
-      if (Math.sin(animTick * 3.5) > 0.5) {
-        px(ctx, cx + 16, headY + 4, 3, 1, '#4ade80');
-        px(ctx, cx + 17, headY + 3, 1, 3, '#4ade80');
-      }
-    } else if (emoPack.fx === 'zzz') {
-      const zShift = Math.floor(animTick * 2) % 3;
-      px(ctx, cx + 19, headY + 4 - zShift, 3, 1, '#94a3b8');
-      px(ctx, cx + 20, headY + 5 - zShift, 1, 1, '#94a3b8');
-      px(ctx, cx + 19, headY + 6 - zShift, 3, 1, '#94a3b8');
-    }
-
-    // ===== 12. DESK FOREGROUND, COFFEE MUG & GAMEPAD =====
-    px(ctx, 0, 66, W, 12, '#1e293b');
-    px(ctx, 0, 66, W, 1,  '#475569');
-    px(ctx, 0, 67, W, 1,  '#0f172a');
-
-    // Coffee mug (left) with animated multi-wisp rising steam
-    const mugY = posePack.handMode === 'coffee' ? 54 + breathPx : 57;
-    px(ctx, 7,  mugY,     10, 10, '#f8fafc');
-    px(ctx, 8,  mugY + 1, 8,  2,  '#78350f'); // hot coffee inside rim
-    px(ctx, 17, mugY + 2, 3,  5,  '#cbd5e1'); // handle
-    px(ctx, 17, mugY + 3, 2,  3,  '#1e293b'); // handle hole
-    px(ctx, 10, mugY + 4, 4,  4,  '#22c55e'); // green emblem
-    // Procedural steam wisps
-    const s1 = Math.floor(animTick * 4) % 6;
-    const s2 = Math.floor(animTick * 4 + 3) % 6;
-    px(ctx, 9 + (s1 % 2),  mugY - 2 - s1, 1, 3, 'rgba(226, 232, 240, 0.58)');
-    px(ctx, 13 - (s2 % 2), mugY - 2 - s2, 1, 3, 'rgba(226, 232, 240, 0.45)');
-
-    // Ergonomic Gamepad (right) with animated subtle tap
-    const gpY = 60;
-    px(ctx, 73, gpY,     17, 7, '#334155');
-    px(ctx, 71, gpY + 3, 5,  6, '#475569'); // left grip
-    px(ctx, 86, gpY + 3, 5,  6, '#475569'); // right grip
-    px(ctx, 74, gpY + 1, 15, 5, '#475569');
-    // D-pad
-    px(ctx, 75, gpY + 3, 3, 1, '#0f172a');
-    px(ctx, 76, gpY + 2, 1, 3, '#0f172a');
-    // Colored ABXY buttons (glow slightly in pose 1)
-    const btnBlink = posePack.handMode === 'gamepad' && Math.sin(animTick * 6) > 0.4;
-    px(ctx, 84, gpY + 2, 1, 1, btnBlink ? '#86efac' : '#22c55e');
-    px(ctx, 86, gpY + 3, 1, 1, '#f43f5e');
-    px(ctx, 84, gpY + 4, 1, 1, '#38bdf8');
-    px(ctx, 82, gpY + 3, 1, 1, '#eab308');
 
     // Tap feedback flash
     if (evaTapFlash > 0) {
-      ctx.fillStyle = `rgba(255,255,255,${evaTapFlash * 0.35})`;
+      ctx.fillStyle = `rgba(255,255,255,${(evaTapFlash * 0.25).toFixed(3)})`;
       ctx.fillRect(0, 0, W, H);
       evaTapFlash = Math.max(0, evaTapFlash - 0.08);
     }
@@ -2079,30 +2092,135 @@
     requestAnimationFrame(drawEvaFrame);
   }
 
-  /* ================== CAMERA & MOTION DETECTION ================== */
-  async function toggleCamera(facing) {
-    unlockAudio();
-    if (activeCamFacing === facing) {
-      stopCamera();
-      return;
+  /* ================== UNIFIED CAMERA & S26 ULTRA LENS SELECTOR (v2.0) ================== */
+  function isFrontCameraLabel(label) {
+    return /front|user|selfie|фронт|передн/i.test(label || '');
+  }
+
+  function pickDefaultRearCamera(cameras) {
+    if (!cameras.length) return null;
+    // Prefer standard main rear camera (on Samsung S Ultra: camera2 0, facing back, NOT ultra-wide/macro/tele)
+    const rear = cameras.filter((c) => !isFrontCameraLabel(c.label));
+    if (!rear.length) return cameras[0];
+    const cam0 = rear.find((c) => /camera2\s*0\b/i.test(c.label));
+    if (cam0) return cam0;
+    const nonMacro = rear.find((c) => !/ultra|wide|macro|tele|zoom|0\.6/i.test(c.label));
+    return nonMacro || rear[0];
+  }
+
+  async function refreshCameraList(requestPermIfNeeded = false) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    try {
+      let devices = await navigator.mediaDevices.enumerateDevices();
+      let cams = devices.filter((d) => d.kind === 'videoinput');
+      const hasLabels = cams.some((c) => c.label && c.label.trim().length > 0);
+      if (requestPermIfNeeded && !hasLabels && !cameraStream) {
+        try {
+          const tmp = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+          tmp.getTracks().forEach((t) => t.stop());
+          devices = await navigator.mediaDevices.enumerateDevices();
+          cams = devices.filter((d) => d.kind === 'videoinput');
+        } catch {}
+      }
+      availableCameras = cams;
+      populateCameraSelect();
+    } catch {}
+  }
+
+  function populateCameraSelect() {
+    if (!el.setCameraDevice) return;
+    el.setCameraDevice.innerHTML = '';
+    const autoOpt = document.createElement('option');
+    autoOpt.value = 'auto';
+    autoOpt.textContent = 'Авто (основной задний модуль)';
+    el.setCameraDevice.appendChild(autoOpt);
+
+    availableCameras.forEach((cam, idx) => {
+      const opt = document.createElement('option');
+      opt.value = cam.deviceId;
+      const lbl = cam.label ? cam.label : `Камера #${idx + 1}`;
+      const prefix = isFrontCameraLabel(lbl) ? '🤳 ' : '📷 ';
+      opt.textContent = prefix + lbl;
+      el.setCameraDevice.appendChild(opt);
+    });
+
+    if (settings.cameraDeviceId && settings.cameraDeviceId !== 'auto') {
+      const exists = availableCameras.some((c) => c.deviceId === settings.cameraDeviceId);
+      if (!exists) {
+        const opt = document.createElement('option');
+        opt.value = settings.cameraDeviceId;
+        opt.textContent = 'Сохранённая камера';
+        el.setCameraDevice.appendChild(opt);
+      }
     }
+    el.setCameraDevice.value = settings.cameraDeviceId || 'auto';
+  }
+
+  async function applyContinuousAutofocus(stream) {
+    try {
+      const track = stream.getVideoTracks()[0];
+      if (!track || typeof track.getCapabilities !== 'function') return;
+      const caps = track.getCapabilities();
+      if (caps && Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) {
+        await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+      }
+    } catch {}
+  }
+
+  async function startCamera() {
     stopCamera();
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 } },
-        audio: false
-      });
+      if (!availableCameras.length) {
+        await refreshCameraList(false);
+      }
+
+      let chosenId = settings.cameraDeviceId && settings.cameraDeviceId !== 'auto'
+        ? settings.cameraDeviceId
+        : null;
+
+      if (!chosenId && availableCameras.length) {
+        const bestRear = pickDefaultRearCamera(availableCameras);
+        if (bestRear && bestRear.deviceId) chosenId = bestRear.deviceId;
+      }
+
+      const videoConstraints = chosenId
+        ? { deviceId: { exact: chosenId }, width: { ideal: 1280 }, height: { ideal: 720 } }
+        : { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } };
+
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
+      } catch {
+        // Fallback if saved deviceId became invalid
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+      }
+
       cameraStream = stream;
-      activeCamFacing = facing;
+      cameraActive = true;
+      await applyContinuousAutofocus(stream);
+
+      // Refresh device labels now that permission is granted
+      await refreshCameraList(false);
+
+      const track = stream.getVideoTracks()[0];
+      const trackSettings = track && typeof track.getSettings === 'function' ? track.getSettings() : {};
+      const trackLabel = track ? track.label : '';
+      const isFront = trackSettings.facingMode === 'user' || isFrontCameraLabel(trackLabel);
+
       el.cameraVideo.srcObject = stream;
       el.cameraVideo.classList.add('active');
-      el.cameraVideo.classList.toggle('mirror', facing === 'user');
+      el.cameraVideo.classList.toggle('mirror', isFront);
       await el.cameraVideo.play().catch(() => {});
 
-      el.btnFrontCam.classList.toggle('active', facing === 'user');
-      el.btnBackCam.classList.toggle('active', facing === 'environment');
+      el.btnCam.classList.add('active');
+      el.camBtnLabel.textContent = isFront ? 'Фронт' : 'Камера';
       el.cameraBanner.classList.add('on');
-      el.cameraBannerText.textContent = facing === 'user' ? 'ФРОНТАЛЬНАЯ КАМЕРА' : 'ОСНОВНАЯ КАМЕРА';
+      el.cameraBannerText.textContent = trackLabel
+        ? (isFront ? 'ФРОНТ • ' : 'КАМЕРА • ') + trackLabel.slice(0, 26).toUpperCase()
+        : (isFront ? 'ФРОНТАЛЬНАЯ КАМЕРА' : 'ОСНОВНАЯ КАМЕРА');
       el.motionPill.classList.add('visible');
       prevFrameData = null;
       lastActivityTs = Date.now();
@@ -2113,28 +2231,38 @@
     }
   }
 
+  async function toggleCamera() {
+    unlockAudio();
+    if (cameraActive) {
+      stopCamera();
+    } else {
+      await startCamera();
+    }
+  }
+
   function stopCamera() {
     if (visionTimer) { clearInterval(visionTimer); visionTimer = null; }
     if (cameraStream) {
       cameraStream.getTracks().forEach((t) => t.stop());
       cameraStream = null;
     }
-    activeCamFacing = null;
+    cameraActive = false;
     prevFrameData = null;
     el.cameraVideo.srcObject = null;
     el.cameraVideo.classList.remove('active', 'mirror');
-    el.btnFrontCam.classList.remove('active');
-    el.btnBackCam.classList.remove('active');
+    el.btnCam.classList.remove('active');
+    el.camBtnLabel.textContent = 'Камера';
     el.cameraBanner.classList.remove('on');
     el.cameraBannerText.textContent = 'КАМЕРА ВЫКЛЮЧЕНА';
     el.motionPill.classList.remove('visible');
   }
 
-  function captureCameraFrameBase64(maxW = 512, quality = 0.72) {
+  function captureCameraFrameBase64(maxW = null, quality = 0.78) {
     if (!cameraStream || !el.cameraVideo.videoWidth) return null;
+    const targetW = maxW || Number(settings.frameSize) || 1024;
     const vw = el.cameraVideo.videoWidth;
     const vh = el.cameraVideo.videoHeight;
-    const scale = Math.min(1, maxW / vw);
+    const scale = Math.min(1, targetW / vw);
     offCanvas.width = Math.round(vw * scale);
     offCanvas.height = Math.round(vh * scale);
     offCtx.drawImage(el.cameraVideo, 0, 0, offCanvas.width, offCanvas.height);
@@ -2217,9 +2345,7 @@
     const aLow = a.toLowerCase();
     const bLow = b.toLowerCase();
     if (aLow === bLow) return a;
-    // If incoming extends base from the start -> replace base!
     if (bLow.startsWith(aLow)) return b;
-    // If base already ends with incoming -> keep base
     if (aLow.endsWith(bLow)) return a;
 
     const aWords = normalizeWords(a);
@@ -2227,7 +2353,6 @@
     if (!aWords.length) return b;
     if (!bWords.length) return a;
 
-    // Prefix word check (ignoring punctuation differences)
     if (bWords.length >= aWords.length) {
       let allMatch = true;
       for (let i = 0; i < aWords.length; i++) {
@@ -2236,7 +2361,6 @@
       if (allMatch) return b;
     }
 
-    // Suffix-prefix overlap check
     const rawBWords = b.split(/\s+/);
     const maxOverlap = Math.min(aWords.length, bWords.length);
     for (let k = maxOverlap; k >= 1; k--) {
@@ -2256,7 +2380,7 @@
     return a + ' ' + b;
   }
 
-  /* ================== SPEECH RECOGNITION (REST MODES) ================== */
+  /* ================== SPEECH RECOGNITION (REST MODES — v2.0 ANTI-LOOP FIX) ================== */
   function toggleMic() {
     unlockAudio();
     if (settings.mode === 'live') {
@@ -2311,6 +2435,56 @@
     }
   }
 
+  function clearSpeechBuffers() {
+    clearTimeout(speechFlushTimer);
+    speechBuffer = '';
+    sessionCommitted = '';
+    sessionFinals.clear();
+    el.interimBar.classList.remove('visible');
+    el.interimBar.textContent = '';
+  }
+
+  function pauseRecognitionForSpeech() {
+    recogPausedForSpeech = true;
+    clearSpeechBuffers();
+    clearTimeout(restartRecogTimer);
+    if (recognition) {
+      try { recognition.onend = null; recognition.abort(); } catch {}
+      recognition = null;
+    }
+    recogRunning = false;
+  }
+
+  function resumeRecognitionAfterSpeech() {
+    if (!recogPausedForSpeech) return;
+    recogPausedForSpeech = false;
+    if (!micDesired || settings.mode === 'live') return;
+    clearTimeout(restartRecogTimer);
+    restartRecogTimer = setTimeout(() => {
+      if (micDesired && !recogRunning && !recogPausedForSpeech && !isSpeaking && !isFillerSpeaking) {
+        launchRecognitionInstance();
+      }
+    }, 280);
+  }
+
+  function resetRecognitionSession() {
+    clearSpeechBuffers();
+    if (!micDesired || settings.mode === 'live') return;
+    clearTimeout(restartRecogTimer);
+    if (recognition) {
+      try { recognition.onend = null; recognition.abort(); } catch {}
+      recognition = null;
+    }
+    recogRunning = false;
+    if (!recogPausedForSpeech) {
+      restartRecogTimer = setTimeout(() => {
+        if (micDesired && !recogRunning && !recogPausedForSpeech) {
+          launchRecognitionInstance();
+        }
+      }, 240);
+    }
+  }
+
   function startRestMic() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
@@ -2318,6 +2492,7 @@
       return;
     }
     micDesired = true;
+    recogPausedForSpeech = false;
     el.btnMic.classList.add('active-danger');
     setStatus('Слушаю тебя...', 'listening');
     appendMsg('sys', 'Микрофон включён — говори в любой момент.');
@@ -2326,14 +2501,10 @@
 
   function stopRestMic() {
     micDesired = false;
+    recogPausedForSpeech = false;
     el.btnMic.classList.remove('active-danger');
-    clearTimeout(speechFlushTimer);
+    clearSpeechBuffers();
     clearTimeout(restartRecogTimer);
-    speechBuffer = '';
-    sessionCommitted = '';
-    sessionFinals.clear();
-    el.interimBar.classList.remove('visible');
-    el.interimBar.textContent = '';
     if (recognition) {
       try { recognition.onend = null; recognition.abort(); } catch {}
       recognition = null;
@@ -2343,7 +2514,7 @@
   }
 
   function launchRecognitionInstance() {
-    if (!micDesired || recogRunning) return;
+    if (!micDesired || recogRunning || recogPausedForSpeech) return;
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) return;
 
@@ -2360,8 +2531,7 @@
     };
 
     rec.onresult = (event) => {
-      // Ignore self-audio when Eva speaks unless voiceInterrupt is enabled
-      if (isSpeaking && !settings.voiceInterrupt) return;
+      if ((isSpeaking || isFillerSpeaking) && !settings.voiceInterrupt) return;
 
       let interimStr = '';
       for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -2369,7 +2539,7 @@
         const txt = (res[0] && res[0].transcript) ? res[0].transcript.trim() : '';
         if (!txt) continue;
 
-        if (isSpeaking && settings.voiceInterrupt && txt.length >= 2) {
+        if ((isSpeaking || isFillerSpeaking) && settings.voiceInterrupt && txt.length >= 2) {
           stopAllSpeech();
         }
 
@@ -2380,7 +2550,6 @@
         }
       }
 
-      // Rebuild current session finals in index order with smart dedup
       let sessionText = '';
       const sortedIdx = Array.from(sessionFinals.keys()).sort((a, b) => a - b);
       for (const idx of sortedIdx) {
@@ -2413,13 +2582,13 @@
 
     rec.onend = () => {
       recogRunning = false;
-      if (speechBuffer) {
+      if (speechBuffer && !recogPausedForSpeech) {
         sessionCommitted = speechBuffer;
       }
-      if (micDesired) {
+      if (micDesired && !recogPausedForSpeech) {
         clearTimeout(restartRecogTimer);
         restartRecogTimer = setTimeout(() => {
-          if (micDesired && !recogRunning) launchRecognitionInstance();
+          if (micDesired && !recogRunning && !recogPausedForSpeech) launchRecognitionInstance();
         }, 220);
       }
     };
@@ -2437,20 +2606,16 @@
     const delayMs = Math.max(700, Math.round((Number(settings.speechPause) || 1.8) * 1000));
     speechFlushTimer = setTimeout(() => {
       const finalPhrase = (speechBuffer || el.interimBar.textContent.replace(/^🎙️\s*/, '')).trim();
-      speechBuffer = '';
-      sessionCommitted = '';
-      sessionFinals.clear();
-      el.interimBar.classList.remove('visible');
-      el.interimBar.textContent = '';
-
+      // Force full session reset so old finalized results never loop back (v2.0)
+      resetRecognitionSession();
       if (finalPhrase) {
         handleUserText(finalPhrase);
       }
     }, delayMs);
   }
 
-  /* ================== SYSTEM PROMPT & PARSER (v1.4.1) ================== */
-  function buildSystemPrompt() {
+  /* ================== SYSTEM PROMPTS & STREAMING TAG FILTER (v2.0) ================== */
+  function getSarcasmDesc() {
     const sarcasmLevels = {
       1: 'Дружелюбная, лёгкая ирония без колкостей.',
       2: 'Остроумная и немного подкалывающая подруга.',
@@ -2458,18 +2623,36 @@
       4: 'Острая на язык, саркастичная геймерша, но по-свойски добрая.',
       5: 'Максимально дерзкий и язвительный стрим-напарник (без оскорблений и грубости).'
     };
-    const gameLine = settings.currentGame && settings.currentGame.trim()
+    return sarcasmLevels[settings.sarcasm] || sarcasmLevels[3];
+  }
+
+  function getGameContextLine() {
+    return settings.currentGame && settings.currentGame.trim()
       ? `\nСейчас пользователь играет в: «${settings.currentGame.trim()}». Учитывай эту игру в подсказках и поисковых запросах.`
       : '';
+  }
 
+  function buildSystemPrompt() {
     return [
       'Ты — Ева, живая VTuber-напарница и подруга-гик.',
-      `Характер: ${sarcasmLevels[settings.sarcasm] || sarcasmLevels[3]}`,
+      `Характер: ${getSarcasmDesc()}`,
       'Говори естественно, по-русски, разговорно, без канцеляризмов и роботизированных клише. Не используй эмодзи и markdown-разметку (никаких звёздочек, решёток и списков).',
       'ПРАВИЛО ТОЛКОВОГО НАПАРНИКА: если пользователь задаёт конкретный вопрос по игре (прохождение, босс, коллекционные банки, маршрут, секрет, билд) или спрашивает факт/актуальную информацию — СНАЧАЛА дай точный, конкретный и полезный ответ (3–5 предложений, опираясь на поиск в интернете при необходимости), а фирменный сарказм используй как живую подачу, но НИКОГДА не уходи от ответа пустыми шутками.',
       'Для обычной болтовни или комментария камеры отвечай коротко — 1–3 живых предложения.',
       'ФОРМАТ ОТВЕТА: в самом начале ответа поставь ОДИН тег эмоции в квадратных скобках: [calm], [smug], [shock], [happy], [think] или [bored], а сразу после пробела — саму русскую реплику. Пример: [smug] Опять в двух дюнах заблудился? Короче, от тетрапода иди на северо-восток...',
-      'НИКОГДА не выводи внутренние рассуждения, варианты Option 1/2/3 или переводы в скобках на английском.' + gameLine
+      'НИКОГДА не выводи внутренние рассуждения, варианты Option 1/2/3 или переводы в скобках на английском.' + getGameContextLine()
+    ].join('\n');
+  }
+
+  // Dedicated Realtime voice prompt (v2.0): NO bracket tags, silent set_emotion tool!
+  function buildRealtimeSystemPrompt() {
+    return [
+      'Ты — Ева, живая VTuber-напарница и подруга-гик в голосовом эфире.',
+      `Характер: ${getSarcasmDesc()}`,
+      'Говори естественно, по-русски, живо и разговорно, без канцеляризмов и роботизированных клише.',
+      'Если пользователь спрашивает конкретный вопрос по игре или факт — сначала дай точный и полезный ответ, а затем добавь фирменную иронию.',
+      'Для обычной болтовни отвечай лаконично — 1–3 живых предложения.',
+      'СТРОГОЕ ПРАВИЛО ЭМОЦИЙ: НИКОГДА не пиши и не произноси вслух теги или слова эмоций вроде [calm], [smug], [happy], [shock], [think], [bored], «смаг», «хэппи». Чтобы поменять выражение лица, молча вызывай инструмент set_emotion с нужной эмоцией.' + getGameContextLine()
     ].join('\n');
   }
 
@@ -2479,14 +2662,27 @@
     s = s.replace(/<think>[\s\S]*?<\/think>/gi, ' ');
     s = s.replace(/[*_`#>~]+/g, '');
     s = s.replace(/^\s*(?:Text|Ответ|Ева|Eva|Final|Selected|Refined version|Option\s*\d+)\s*:\s*/i, '');
-    // Remove English parenthetical glosses like (Looking at this chaos...)
     s = s.replace(/\([A-Za-z0-9\s,;:'"?!./\-]{6,}\)/g, '');
     s = s.replace(/\s+/g, ' ').trim();
     return s;
   }
 
+  // Streaming-safe emotion tag stripper (v2.0): strips complete tags anywhere & hides trailing partial "[sm..."
+  function filterRealtimeTranscript(raw) {
+    let s = String(raw || '');
+    const allTags = [...s.matchAll(/\[(calm|smug|shock|happy|think|bored)\]/gi)];
+    if (allTags.length) {
+      const lastEmo = allTags[allTags.length - 1][1].toLowerCase();
+      setEmotion(lastEmo);
+    }
+    // Globally remove all complete emotion tags anywhere in the text
+    s = s.replace(/\[(calm|smug|shock|happy|think|bored)\]/gi, ' ');
+    // Hide incomplete trailing bracket tag while streaming (e.g. "[sm", "[hap")
+    s = s.replace(/\[[a-zA-Z]{0,12}$/, '');
+    return sanitizeSpokenText(s);
+  }
+
   function parseEvaResponse(parts) {
-    // Filter out thought parts strictly
     const nonThoughtTexts = [];
     for (const p of (parts || [])) {
       if (p.thought === true) continue;
@@ -2497,12 +2693,10 @@
     let raw = nonThoughtTexts.join('\n').trim();
     if (!raw) return { emotion: 'think', text: '' };
 
-    // Remove inline thought blocks
     raw = raw.replace(/<thought>[\s\S]*?<\/thought>/gi, '').replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
 
     let emotion = 'calm';
 
-    // 1. Check JSON fallback just in case a model returned JSON
     const jsonMatch = raw.match(/\{[\s\S]*"text"\s*:\s*"[\s\S]*?\}/);
     if (jsonMatch) {
       try {
@@ -2512,7 +2706,6 @@
       } catch {}
     }
 
-    // 2. Check [emotion] tag at start
     const tagMatch = raw.match(/^\s*\[(calm|smug|shock|happy|think|bored)\]\s*/i);
     if (tagMatch) {
       emotion = tagMatch[1].toLowerCase();
@@ -2522,7 +2715,6 @@
       if (inlineEmo) emotion = inlineEmo[1].toLowerCase();
     }
 
-    // 3. Salvage leaked Gemma/reasoning drafts (e.g. * User Input ... * Option 1: ... * Text: ...)
     if (/\*\s*(?:User Input|User voice|Persona|Option\s*1)/i.test(raw)) {
       const markers = [
         /(?:Refined version[^:]*|Final|Selected|Text|Ответ)\s*:\s*([^\n*]+)/gi,
@@ -2541,10 +2733,8 @@
     }
 
     let cleaned = sanitizeSpokenText(raw);
-    // Strip any leftover [tag] inside text
-    cleaned = cleaned.replace(/\[(calm|smug|shock|happy|think|bored)\]/gi, '').trim();
+    cleaned = cleaned.replace(/\[(calm|smug|shock|happy|think|bored)\]/gi, '').replace(/\s+/g, ' ').trim();
 
-    // Guard against pure English draft leakage
     const cyr = (cleaned.match(/[А-Яа-яЁё]/g) || []).length;
     const lat = (cleaned.match(/[A-Za-z]/g) || []).length;
     if (cyr < 3 && lat > 25) {
@@ -2554,11 +2744,11 @@
     return { emotion, text: cleaned };
   }
 
-  /* ================== REST API CALL (GOOGLE GEMINI + OPENAI) ================== */
+  /* ================== REST API CALL (GOOGLE GEMINI + OPENAI v2.0) ================== */
   function buildThinkingConfig(modelId, mode) {
     if (mode === 'default') return null;
     const id = (modelId || '').toLowerCase();
-    if (id.includes('gemma')) return null; // Gemma rejects thinkingConfig
+    if (id.includes('gemma')) return null;
     if (id.includes('2.5')) {
       return { thinkingBudget: mode === 'off' ? 0 : 256 };
     }
@@ -2635,17 +2825,17 @@
       }
     }
     const text = chunks.join('\n').trim() || (typeof data?.output_text === 'string' ? data.output_text.trim() : '');
-    return { text, grounded };
+    return { text, grounded, usage: data?.usage || null };
   }
 
   async function requestOpenAIChat(userText, cameraB64) {
-    const modelId = (settings.openaiModel || 'gpt-4.1-mini').trim();
-    const isReasoningModel = /^(o1|o3|o4|gpt-5)/i.test(modelId);
+    const modelId = (settings.openaiModel || 'gpt-6-luna').trim();
+    const isReasoningModel = /^(o[1-9]|gpt-5|gpt-6|gpt-7)/i.test(modelId);
     const sysPrompt = buildSystemPrompt();
+    const histLimit = getHistoryLimit();
 
-    // Build /v1/responses input array
     const input = [];
-    for (const turn of chatHistory.slice(-14)) {
+    for (const turn of chatHistory.slice(-histLimit)) {
       if (turn.role === 'user') {
         input.push({ role: 'user', content: [{ type: 'input_text', text: turn.text }] });
       } else {
@@ -2658,7 +2848,9 @@
     }
     input.push({ role: 'user', content: curParts });
 
-    let searchToolType = settings.googleSearch ? 'web_search_preview' : null;
+    // v2.0: prefer modern web_search with search_context_size
+    let searchToolType = settings.googleSearch ? 'web_search' : null;
+    let useSearchDepth = Boolean(settings.googleSearch);
     let useReasoning = isReasoningModel && settings.openaiReasoning !== 'default';
     let useTemp = !isReasoningModel;
 
@@ -2671,49 +2863,39 @@
       };
       if (useTemp) b.temperature = 0.85;
       if (useReasoning) b.reasoning = { effort: settings.openaiReasoning || 'low' };
-      if (searchToolType) b.tools = [{ type: searchToolType }];
+      if (searchToolType) {
+        const toolObj = { type: searchToolType };
+        if (useSearchDepth && settings.openaiSearchDepth) {
+          toolObj.search_context_size = settings.openaiSearchDepth;
+        }
+        b.tools = [toolObj];
+      }
       return b;
     };
 
-    try {
-      for (let attempt = 0; attempt < 4; attempt++) {
-        try {
-          const data = await callOpenAIAPI('responses', buildResponsesBody());
-          const out = extractOpenAIResponseText(data);
-          return { text: out.text, grounded: out.grounded, finishReason: data?.status || '' };
-        } catch (err) {
-          if (err.httpStatus === 400) {
-            if (searchToolType === 'web_search_preview') {
-              searchToolType = 'web_search';
-              continue;
-            }
-            if (searchToolType === 'web_search') {
-              searchToolType = null;
-              continue;
-            }
-            if (useReasoning) {
-              useReasoning = false;
-              continue;
-            }
-            if (useTemp) {
-              useTemp = false;
-              continue;
-            }
-          }
-          if (err.httpStatus === 404 || err.httpStatus === 400) {
-            // Fallback to /v1/chat/completions
-            break;
-          }
-          throw err;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      try {
+        const data = await callOpenAIAPI('responses', buildResponsesBody());
+        const out = extractOpenAIResponseText(data);
+        return { text: out.text, grounded: out.grounded, usage: out.usage, finishReason: data?.status || '' };
+      } catch (err) {
+        if (err.httpStatus === 400) {
+          if (useSearchDepth) { useSearchDepth = false; continue; }
+          if (searchToolType === 'web_search') { searchToolType = 'web_search_preview'; continue; }
+          if (searchToolType === 'web_search_preview') { searchToolType = null; continue; }
+          if (useReasoning) { useReasoning = false; continue; }
+          if (useTemp) { useTemp = false; continue; }
         }
+        if (err.httpStatus === 404 || err.httpStatus === 400) {
+          break;
+        }
+        throw err;
       }
-    } catch (err) {
-      throw err;
     }
 
     // Fallback: classic /v1/chat/completions
     const messages = [{ role: 'system', content: sysPrompt }];
-    for (const turn of chatHistory.slice(-14)) {
+    for (const turn of chatHistory.slice(-histLimit)) {
       messages.push({ role: turn.role === 'user' ? 'user' : 'assistant', content: turn.text });
     }
     if (cameraB64) {
@@ -2735,6 +2917,7 @@
     return {
       text: typeof msgContent === 'string' ? msgContent : '',
       grounded: false,
+      usage: ccData?.usage || null,
       finishReason: ccData?.choices?.[0]?.finish_reason || ''
     };
   }
@@ -2767,6 +2950,7 @@
     const clean = String(text || '').trim();
     if (!clean) return;
     lastActivityTs = Date.now();
+    triggerLookAtUser(4500);
     stopAllSpeech();
 
     if (settings.mode === 'live') {
@@ -2814,21 +2998,23 @@
     setEmotion('think');
     setStatus('Ева думает...', 'thinking');
 
-    // Play a filler in browser-voice mode only for direct user queries (not spontaneous)
     if (!opts.spontaneous && settings.fillers && settings.mode === 'rest_browser' && !isMuted) {
       speakBrowserTTS(pickFiller(), { isFiller: true });
     }
 
-    const cameraB64 = cameraStream ? captureCameraFrameBase64(512, 0.72) : null;
+    const cameraB64 = cameraStream ? captureCameraFrameBase64(Number(settings.frameSize) || 1024, 0.78) : null;
 
     try {
       let parsed = { emotion: 'calm', text: '' };
       let grounded = false;
+      let usage = null;
       let finishReason = '';
+      const histLimit = getHistoryLimit();
 
       if (settings.provider === 'openai') {
         const out = await requestOpenAIChat(userText, cameraB64);
         grounded = out.grounded;
+        usage = out.usage;
         finishReason = out.finishReason;
         parsed = parseEvaResponse([{ text: out.text }]);
       } else {
@@ -2845,7 +3031,7 @@
           contents.push({ role: 'user', parts: [{ text: '[Инструкция роли]\n' + buildSystemPrompt() }] });
           contents.push({ role: 'model', parts: [{ text: '[smug] Поняла, погнали.' }] });
         }
-        for (const turn of chatHistory.slice(-14)) {
+        for (const turn of chatHistory.slice(-histLimit)) {
           contents.push({ role: turn.role, parts: [{ text: turn.text }] });
         }
         contents.push({ role: 'user', parts: userParts });
@@ -2879,14 +3065,8 @@
             break;
           } catch (err) {
             if (err.httpStatus === 400 && (useThinking || useSearch)) {
-              if (useThinking) {
-                useThinking = false;
-                continue;
-              }
-              if (useSearch) {
-                useSearch = false;
-                continue;
-              }
+              if (useThinking) { useThinking = false; continue; }
+              if (useSearch) { useSearch = false; continue; }
             }
             throw err;
           }
@@ -2894,6 +3074,7 @@
 
         const cand = data && data.candidates && data.candidates[0];
         finishReason = cand?.finishReason || '';
+        usage = data?.usageMetadata || null;
         const parts = (cand && cand.content && cand.content.parts) ? cand.content.parts : [];
         grounded = Boolean(
           cand && cand.groundingMetadata &&
@@ -2914,7 +3095,8 @@
       }
 
       setEmotion(parsed.emotion);
-      appendMsg('eva', parsed.text, { grounded });
+      if (!opts.spontaneous) triggerLookAtUser(5200);
+      appendMsg('eva', parsed.text, { grounded, usage });
 
       if (!opts.spontaneous) {
         chatHistory.push({ role: 'user', text: userText });
@@ -2943,13 +3125,12 @@
     }
   }
 
-  /* ================== VOICE OUTPUT: BROWSER & GEMINI TTS ================== */
+  /* ================== VOICE OUTPUT: BROWSER, GEMINI & OPENAI TTS ================== */
   function stopAllSpeech() {
-    // Stop browser TTS
+    isFillerSpeaking = false;
     try {
       if (window.speechSynthesis) window.speechSynthesis.cancel();
     } catch {}
-    // Stop Gemini TTS AudioBufferSource
     if (activeTtsAbort) {
       try { activeTtsAbort.abort(); } catch {}
       activeTtsAbort = null;
@@ -2961,11 +3142,15 @@
     if (primedAudioEl) {
       try { primedAudioEl.pause(); primedAudioEl.currentTime = 0; } catch {}
     }
-    // Interrupt OpenAI Realtime response if active
+    // OpenAI Realtime clean interrupt (v2.0): only cancel if active + clear audio buffer
     if (oaiDc && oaiDc.readyState === 'open') {
-      try { oaiDc.send(JSON.stringify({ type: 'response.cancel' })); } catch {}
+      if (oaiResponseActive) {
+        try { oaiDc.send(JSON.stringify({ type: 'response.cancel' })); } catch {}
+        oaiResponseActive = false;
+      }
+      try { oaiDc.send(JSON.stringify({ type: 'output_audio_buffer.clear' })); } catch {}
     }
-    // Stop Live audio queue
+    oaiAudioPlaying = false;
     liveActiveSources.forEach((s) => { try { s.stop(); } catch {} });
     liveActiveSources = [];
     if (sharedAudioCtx) livePlaybackTime = sharedAudioCtx.currentTime;
@@ -2975,6 +3160,7 @@
 
   function speakBrowserTTS(text, opts = {}) {
     if (!window.speechSynthesis || !text) {
+      if (opts.isFiller) isFillerSpeaking = false;
       updateSpeakingUI(false);
       return;
     }
@@ -2996,14 +3182,28 @@
     }
 
     utter.onstart = () => {
-      if (!opts.isFiller) updateSpeakingUI(true);
+      if (opts.isFiller) {
+        isFillerSpeaking = true;
+        if (settings.mode !== 'live' && micDesired && !settings.voiceInterrupt) {
+          pauseRecognitionForSpeech();
+        }
+      } else {
+        isFillerSpeaking = false;
+        updateSpeakingUI(true);
+      }
     };
-    utter.onend = () => {
-      if (!opts.isFiller) updateSpeakingUI(false);
+    const finishUtter = () => {
+      if (opts.isFiller) {
+        isFillerSpeaking = false;
+        if (!isSpeaking && !isThinking && settings.mode !== 'live' && micDesired && !settings.voiceInterrupt) {
+          resumeRecognitionAfterSpeech();
+        }
+      } else {
+        updateSpeakingUI(false);
+      }
     };
-    utter.onerror = () => {
-      if (!opts.isFiller) updateSpeakingUI(false);
-    };
+    utter.onend = finishUtter;
+    utter.onerror = finishUtter;
 
     window.speechSynthesis.speak(utter);
   }
@@ -3043,8 +3243,8 @@
     writeStr(8, 'WAVE');
     writeStr(12, 'fmt ');
     view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true); // PCM
-    view.setUint16(22, 1, true); // mono
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
     view.setUint32(24, sampleRate, true);
     view.setUint32(28, sampleRate * 2, true);
     view.setUint16(32, 2, true);
@@ -3098,7 +3298,6 @@
       const rateMatch = mime.match(/rate=(\d+)/);
       const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
 
-      // Primary path: play via unlocked shared AudioContext (bypasses mobile autoplay block)
       const ctx = ensureAudioContext();
       if (ctx) {
         if (ctx.state === 'suspended') await ctx.resume();
@@ -3113,7 +3312,8 @@
 
         const src = ctx.createBufferSource();
         src.buffer = audioBuffer;
-        src.connect(sharedAnalyser || ctx.destination);
+        src.connect(ctx.destination);
+        if (sharedAnalyser) src.connect(sharedAnalyser);
         activeTtsSource = src;
         updateSpeakingUI(true);
 
@@ -3126,7 +3326,6 @@
         return;
       }
 
-      // Fallback path: primed <audio> element
       const blob = (mime.includes('pcm') || mime.includes('l16'))
         ? pcm16ToWavBlob(bytes, sampleRate)
         : new Blob([bytes], { type: mime });
@@ -3192,11 +3391,8 @@
       try {
         arrBuf = await doRequest(true);
       } catch (err) {
-        if (err.httpStatus === 400) {
-          arrBuf = await doRequest(false);
-        } else {
-          throw err;
-        }
+        if (err.httpStatus === 400) arrBuf = await doRequest(false);
+        else throw err;
       }
 
       const ctx = ensureAudioContext();
@@ -3205,7 +3401,8 @@
         const audioBuffer = await ctx.decodeAudioData(arrBuf.slice(0));
         const src = ctx.createBufferSource();
         src.buffer = audioBuffer;
-        src.connect(sharedAnalyser || ctx.destination);
+        src.connect(ctx.destination);
+        if (sharedAnalyser) src.connect(sharedAnalyser);
         activeTtsSource = src;
         updateSpeakingUI(true);
         src.onended = () => {
@@ -3217,7 +3414,6 @@
         return;
       }
 
-      // Fallback via primed <audio>
       const blob = new Blob([arrBuf], { type: 'audio/mpeg' });
       const blobUrl = URL.createObjectURL(blob);
       if (!primedAudioEl) primedAudioEl = new Audio();
@@ -3237,11 +3433,21 @@
     }
   }
 
-  /* ================== OPENAI REALTIME API (WEBRTC) ================== */
+  /* ================== OPENAI REALTIME API (WEBRTC v2.0) ================== */
   function setOpenaiRealtimeStatus(text, kind = '') {
     el.openaiRealtimeStatusText.textContent = 'Статус: ' + text;
     el.openaiRealtimeStatusText.className = 'live-status-text' + (kind ? ' ' + kind : '');
     el.btnOpenaiRealtimeConnect.textContent = oaiConnected ? 'Отключить' : 'Подключить';
+  }
+
+  function applyOpenaiMuteState() {
+    if (oaiRemoteAudioEl) oaiRemoteAudioEl.muted = isMuted;
+    if (oaiRemoteStream) {
+      oaiRemoteStream.getAudioTracks().forEach((t) => { t.enabled = !isMuted; });
+    }
+    if (oaiGainNode) {
+      oaiGainNode.gain.value = isMuted ? 0 : 1;
+    }
   }
 
   async function connectOpenaiRealtime() {
@@ -3254,12 +3460,12 @@
     disconnectOpenaiRealtime(true);
 
     const modelId = (settings.openaiRealtimeModel || 'gpt-realtime').trim();
-    const voice = settings.openaiRealtimeVoice || 'coral';
+    const voice = settings.openaiRealtimeVoice || 'marin';
+    const rtPrompt = buildRealtimeSystemPrompt();
     setOpenaiRealtimeStatus('создаю сессию...', 'connecting');
     setStatus('OpenAI Realtime...', 'thinking');
 
     try {
-      // 1. Obtain ephemeral client token (try /v1/realtime/sessions, fallback to /v1/realtime/client_secrets)
       let ephemeralKey = '';
       let usedGaEndpoint = false;
 
@@ -3272,8 +3478,9 @@
         body: JSON.stringify({
           model: modelId,
           voice,
-          instructions: buildSystemPrompt(),
+          instructions: rtPrompt,
           modalities: ['audio', 'text'],
+          tools: [SET_EMOTION_TOOL],
           input_audio_transcription: { model: 'gpt-4o-mini-transcribe' }
         })
       });
@@ -3292,8 +3499,12 @@
             session: {
               type: 'realtime',
               model: modelId,
-              instructions: buildSystemPrompt(),
-              audio: { output: { voice } }
+              instructions: rtPrompt,
+              tools: [SET_EMOTION_TOOL],
+              audio: {
+                input: { transcription: { model: 'gpt-4o-mini-transcribe' } },
+                output: { voice }
+              }
             }
           })
         });
@@ -3310,7 +3521,6 @@
 
       if (!ephemeralKey) throw new Error('OpenAI не вернул ephemeral client_secret.');
 
-      // 2. Setup WebRTC peer connection
       const pc = new RTCPeerConnection();
       oaiPc = pc;
 
@@ -3323,18 +3533,22 @@
 
       pc.ontrack = (e) => {
         const stream = e.streams[0];
+        oaiRemoteStream = stream;
         oaiRemoteAudioEl.srcObject = stream;
         oaiRemoteAudioEl.play().catch(() => {});
         try {
           const ctx = ensureAudioContext();
           if (ctx && sharedAnalyser) {
             oaiRemoteSource = ctx.createMediaStreamSource(stream);
-            oaiRemoteSource.connect(sharedAnalyser);
+            oaiGainNode = ctx.createGain();
+            oaiGainNode.gain.value = isMuted ? 0 : 1;
+            oaiRemoteSource.connect(oaiGainNode);
+            oaiGainNode.connect(sharedAnalyser);
           }
         } catch {}
+        applyOpenaiMuteState();
       };
 
-      // Attach microphone track (enabled only if user clicked Mic)
       const micStream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
       });
@@ -3344,7 +3558,6 @@
         pc.addTrack(track, micStream);
       });
 
-      // Data channel for Realtime events
       const dc = pc.createDataChannel('oai-events');
       oaiDc = dc;
 
@@ -3353,6 +3566,30 @@
         setOpenaiRealtimeStatus(`подключено (${modelId})`, 'ok');
         setStatus(micDesired ? 'Realtime слушает...' : 'Realtime активен', micDesired ? 'listening' : 'ready');
         appendMsg('sys', `OpenAI Realtime подключён (${modelId}, голос ${voice}).`);
+
+        // Ensure silent set_emotion tool & input transcription are active via session.update
+        try {
+          if (usedGaEndpoint) {
+            dc.send(JSON.stringify({
+              type: 'session.update',
+              session: {
+                type: 'realtime',
+                instructions: rtPrompt,
+                tools: [SET_EMOTION_TOOL],
+                audio: { input: { transcription: { model: 'gpt-4o-mini-transcribe' } } }
+              }
+            }));
+          } else {
+            dc.send(JSON.stringify({
+              type: 'session.update',
+              session: {
+                instructions: rtPrompt,
+                tools: [SET_EMOTION_TOOL],
+                input_audio_transcription: { model: 'gpt-4o-mini-transcribe' }
+              }
+            }));
+          }
+        } catch {}
       };
 
       dc.onmessage = (ev) => {
@@ -3360,27 +3597,79 @@
           const msg = JSON.parse(ev.data);
           const t = msg.type || '';
 
-          if (t === 'input_audio_buffer.speech_started') {
-            updateSpeakingUI(false);
-          } else if (t === 'output_audio_buffer.started' || t === 'response.audio.delta' || t === 'response.output_audio.delta') {
-            if (!isSpeaking) updateSpeakingUI(true);
-          } else if (t === 'output_audio_buffer.stopped' || t === 'response.done') {
-            updateSpeakingUI(false);
+          if (t === 'response.created') {
+            oaiResponseActive = true;
+          } else if (t === 'response.done' || t === 'response.cancelled') {
+            oaiResponseActive = false;
+            // Finalize text buffer without prematurely cutting off WebRTC audio status!
+            if (oaiOutputBuf) {
+              const finalClean = filterRealtimeTranscript(oaiOutputBuf);
+              if (finalClean) {
+                if (!oaiOutputMsgEl) oaiOutputMsgEl = appendMsg('eva', finalClean);
+                else oaiOutputMsgEl.querySelector('.msg-body').textContent = finalClean;
+              }
+            }
             oaiOutputBuf = '';
             oaiOutputMsgEl = null;
-          } else if (t === 'conversation.item.input_audio_transcription.completed' && msg.transcript) {
-            appendMsg('user', msg.transcript.trim());
+          } else if (t === 'input_audio_buffer.speech_started') {
+            oaiAudioPlaying = false;
+            triggerLookAtUser(4500);
+            updateSpeakingUI(false);
+          } else if (t === 'output_audio_buffer.started') {
+            oaiAudioPlaying = true;
+            oaiLastAudioTs = performance.now();
+            if (!isMuted) updateSpeakingUI(true);
+          } else if (t === 'output_audio_buffer.stopped' || t === 'output_audio_buffer.cleared') {
+            oaiAudioPlaying = false;
+            oaiLastAudioTs = performance.now();
+          } else if (t === 'response.audio.delta' || t === 'response.output_audio.delta') {
+            oaiLastAudioTs = performance.now();
+            if (!isSpeaking && !isMuted) updateSpeakingUI(true);
+          } else if (t === 'conversation.item.input_audio_transcription.delta' && msg.delta) {
+            oaiInputBuf += msg.delta;
+            const cleanIn = oaiInputBuf.trim();
+            if (cleanIn) {
+              if (!oaiInputMsgEl) oaiInputMsgEl = appendMsg('user', cleanIn);
+              else oaiInputMsgEl.querySelector('.msg-body').textContent = cleanIn;
+            }
+          } else if (t === 'conversation.item.input_audio_transcription.completed') {
+            const finalIn = (msg.transcript || oaiInputBuf || '').trim();
+            if (finalIn) {
+              if (!oaiInputMsgEl) appendMsg('user', finalIn);
+              else oaiInputMsgEl.querySelector('.msg-body').textContent = finalIn;
+            }
+            oaiInputBuf = '';
+            oaiInputMsgEl = null;
           } else if ((t === 'response.audio_transcript.delta' || t === 'response.output_audio_transcript.delta' || t === 'response.text.delta') && msg.delta) {
             oaiOutputBuf += msg.delta;
-            const tagM = oaiOutputBuf.match(/\[(calm|smug|shock|happy|think|bored)\]/i);
-            if (tagM) setEmotion(tagM[1].toLowerCase());
-            const clean = sanitizeSpokenText(oaiOutputBuf.replace(/^\s*\[(calm|smug|shock|happy|think|bored)\]\s*/i, ''));
+            const clean = filterRealtimeTranscript(oaiOutputBuf);
             if (clean) {
               if (!oaiOutputMsgEl) oaiOutputMsgEl = appendMsg('eva', clean);
               else oaiOutputMsgEl.querySelector('.msg-body').textContent = clean;
             }
+          } else if (t === 'response.function_call_arguments.done' && msg.name === 'set_emotion') {
+            try {
+              const args = JSON.parse(msg.arguments || '{}');
+              if (args.emotion) setEmotion(args.emotion);
+            } catch {}
+            if (msg.call_id && dc.readyState === 'open') {
+              try {
+                dc.send(JSON.stringify({
+                  type: 'conversation.item.create',
+                  item: {
+                    type: 'function_call_output',
+                    call_id: msg.call_id,
+                    output: JSON.stringify({ ok: true })
+                  }
+                }));
+              } catch {}
+            }
           } else if (t === 'error' && msg.error) {
-            appendMsg('sys', `OpenAI Realtime ошибка: ${msg.error.message || JSON.stringify(msg.error)}`);
+            // Ignore benign response_cancel_not_active errors
+            const code = msg.error.code || '';
+            if (code !== 'response_cancel_not_active') {
+              appendMsg('sys', `OpenAI Realtime ошибка: ${msg.error.message || JSON.stringify(msg.error)}`);
+            }
           }
         } catch {}
       };
@@ -3398,7 +3687,6 @@
         }
       };
 
-      // 3. SDP Offer/Answer exchange
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
 
@@ -3432,12 +3720,18 @@
 
   function disconnectOpenaiRealtime(silent = false) {
     oaiConnected = false;
+    oaiResponseActive = false;
+    oaiAudioPlaying = false;
     oaiOutputBuf = '';
     oaiOutputMsgEl = null;
+    oaiInputBuf = '';
+    oaiInputMsgEl = null;
     if (oaiDc) { try { oaiDc.close(); } catch {} oaiDc = null; }
+    if (oaiGainNode) { try { oaiGainNode.disconnect(); } catch {} oaiGainNode = null; }
     if (oaiRemoteSource) { try { oaiRemoteSource.disconnect(); } catch {} oaiRemoteSource = null; }
     if (oaiPc) { try { oaiPc.close(); } catch {} oaiPc = null; }
     if (oaiMicStream) { oaiMicStream.getTracks().forEach((t) => t.stop()); oaiMicStream = null; }
+    oaiRemoteStream = null;
     if (oaiRemoteAudioEl) { try { oaiRemoteAudioEl.srcObject = null; } catch {} }
     if (!silent) {
       setOpenaiRealtimeStatus('отключено', '');
@@ -3469,7 +3763,7 @@
 
   function sendOpenaiRealtimeCameraFrame() {
     if (!oaiConnected || !oaiDc || oaiDc.readyState !== 'open') return;
-    const b64 = captureCameraFrameBase64(512, 0.65);
+    const b64 = captureCameraFrameBase64(Number(settings.frameSize) || 1024, 0.7);
     if (!b64) return;
     try {
       oaiDc.send(JSON.stringify({
@@ -3500,11 +3794,7 @@
 
     const epMode = settings.liveEndpoint || 'auto';
     const endpoints = epMode === 'auto' ? ['v1beta', 'v1alpha'] : [epMode];
-    liveRetryState = {
-      endpoints,
-      epIdx: 0,
-      simpleSetup: false
-    };
+    liveRetryState = { endpoints, epIdx: 0, simpleSetup: false };
     await attemptLiveConnect();
   }
 
@@ -3597,11 +3887,11 @@
 
           if (sc.outputTranscription && sc.outputTranscription.text) {
             liveOutputTextBuf += sc.outputTranscription.text;
-            const cleaned = sanitizeSpokenText(liveOutputTextBuf.replace(/^\s*\[(calm|smug|shock|happy|think|bored)\]\s*/i, ''));
-            const tagM = liveOutputTextBuf.match(/\[(calm|smug|shock|happy|think|bored)\]/i);
-            if (tagM) setEmotion(tagM[1].toLowerCase());
-            if (!liveOutputMsgEl) liveOutputMsgEl = appendMsg('eva', cleaned);
-            else liveOutputMsgEl.querySelector('.msg-body').textContent = cleaned;
+            const cleaned = filterRealtimeTranscript(liveOutputTextBuf);
+            if (cleaned) {
+              if (!liveOutputMsgEl) liveOutputMsgEl = appendMsg('eva', cleaned);
+              else liveOutputMsgEl.querySelector('.msg-body').textContent = cleaned;
+            }
           }
 
           if (sc.modelTurn && Array.isArray(sc.modelTurn.parts)) {
@@ -3647,11 +3937,10 @@
         ];
         if (ev.reason) diagLines.push(`reason: ${ev.reason}`);
         if (isSandboxed) {
-          diagLines.push('Подсказка: Страница открыта внутри встроенного предпросмотра (sandboxed iframe) или file://, что может ограничивать WebSocket. Открой файл напрямую по HTTPS (GitHub Pages).');
+          diagLines.push('Подсказка: Страница открыта внутри встроенного предпросмотра или file://, что может ограничивать WebSocket. Открой файл по HTTPS (GitHub Pages).');
         }
         appendMsg('sys', diagLines.join('\n'));
 
-        // Retry logic if closed before setupComplete
         if (!wasSetup && liveRetryState) {
           if ((ev.code === 1007 || ev.code === 1008) && !liveRetryState.simpleSetup) {
             liveRetryState.simpleSetup = true;
@@ -3705,7 +3994,8 @@
 
     const src = ctx.createBufferSource();
     src.buffer = buf;
-    src.connect(sharedAnalyser || ctx.destination);
+    src.connect(ctx.destination);
+    if (sharedAnalyser) src.connect(sharedAnalyser);
 
     const now = ctx.currentTime;
     if (livePlaybackTime < now) livePlaybackTime = now + 0.02;
@@ -3767,7 +4057,7 @@
 
   function sendLiveCameraFrame() {
     if (!liveConnected || !liveSetupDone || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
-    const b64 = captureCameraFrameBase64(512, 0.65);
+    const b64 = captureCameraFrameBase64(Number(settings.frameSize) || 1024, 0.7);
     if (!b64) return;
     liveWs.send(JSON.stringify({
       realtimeInput: {
@@ -3776,7 +4066,7 @@
     }));
   }
 
-  /* ================== FETCH & CLASSIFY AVAILABLE MODELS ================== */
+  /* ================== FETCH & CLASSIFY AVAILABLE MODELS (v2.0 GPT-6+ SUPPORT) ================== */
   async function fetchAvailableModels() {
     const key = getActiveApiKey();
     if (!key) {
@@ -3798,7 +4088,7 @@
         const rest = [];
         const tts = [];
         const live = [];
-        const skipRe = /embedding|moderation|whisper|dall-e|image|transcribe|babbage|davinci|omni-moderation|audio-preview/i;
+        const skipRe = /embedding|moderation|whisper|dall-e|image|transcribe|babbage|davinci|omni-moderation|audio-preview|sora|codex-mini-latest/i;
 
         const sortedModels = (data.data || []).sort((a, b) => (b.created || 0) - (a.created || 0));
         for (const m of sortedModels) {
@@ -3810,19 +4100,24 @@
             live.push({ id, name: id });
           } else if (low.includes('tts')) {
             tts.push({ id, name: id });
-          } else if (/^(gpt-5|gpt-4\.1|gpt-4o|chatgpt-4o|o3|o4|o1)/i.test(low)) {
+          } else if (/^(gpt-[4-9]|gpt-\d{2}|chatgpt-|o[1-9])/i.test(low)) {
             rest.push({ id, name: id });
           }
         }
 
-        // Prioritize flagship & mini models at top
         const priority = (id) => {
-          if (id === 'gpt-4.1-mini') return 1;
-          if (id === 'gpt-4.1') return 2;
-          if (id === 'gpt-5-mini') return 3;
-          if (id === 'gpt-5') return 4;
-          if (id === 'gpt-4o-mini') return 5;
-          if (id === 'gpt-4o') return 6;
+          const low = id.toLowerCase();
+          if (low === 'gpt-6-luna') return 1;
+          if (low === 'gpt-6.1-terra') return 2;
+          if (low.startsWith('gpt-6')) return 3;
+          if (low === 'gpt-5.6-luna') return 4;
+          if (low.startsWith('gpt-5.6')) return 5;
+          if (low === 'gpt-5-mini') return 6;
+          if (low === 'gpt-5') return 7;
+          if (low === 'gpt-4.1-mini') return 8;
+          if (low === 'gpt-4.1') return 9;
+          if (low === 'gpt-4o-mini') return 10;
+          if (low === 'gpt-4o') return 11;
           return 20;
         };
         rest.sort((a, b) => priority(a.id) - priority(b.id));
@@ -3901,11 +4196,10 @@
   }
 
   function populateModelSelects() {
-    // Google selects
     fillSelect(el.setRestModelSelect, modelsCache.rest, settings.restModel);
     fillSelect(el.setTtsModelSelect, modelsCache.tts, settings.ttsModel);
     fillSelect(el.setLiveModelSelect, modelsCache.live, settings.liveModel);
-    // OpenAI selects
+
     fillSelect(el.setOpenaiModelSelect, openaiModelsCache.rest, settings.openaiModel);
     fillSelect(el.setOpenaiTtsModelSelect, openaiModelsCache.tts, settings.openaiTtsModel);
     fillSelect(el.setOpenaiRealtimeSelect, openaiModelsCache.live, settings.openaiRealtimeModel);
@@ -3952,17 +4246,14 @@
     el.googleKeyField.classList.toggle('hidden', isOai);
     el.openaiKeyField.classList.toggle('hidden', !isOai);
 
-    // Update mode option labels cleanly for active provider
     el.optModeBrowser.textContent = isOai ? '💬 Чат OpenAI + Браузерный голос' : '💬 REST + Браузерный голос';
     el.optModeTts.textContent = isOai ? '🎙️ Чат + ИИ-озвучка (OpenAI TTS)' : '🎙️ REST + ИИ-озвучка (Gemini TTS)';
     el.optModeLive.textContent = isOai ? '⚡ OpenAI Realtime (WebRTC голос)' : '⚡ Gemini Live API (WebSocket)';
 
-    // Google blocks
     el.restSettingsBlock.classList.toggle('hidden', isOai || m === 'live');
     el.ttsSettingsBlock.classList.toggle('hidden', isOai || m !== 'rest_tts');
     el.liveSettingsBlock.classList.toggle('hidden', isOai || m !== 'live');
 
-    // OpenAI blocks
     el.openaiRestBlock.classList.toggle('hidden', !isOai || m === 'live');
     el.openaiTtsBlock.classList.toggle('hidden', !isOai || m !== 'rest_tts');
     el.openaiRealtimeBlock.classList.toggle('hidden', !isOai || m !== 'live');
@@ -3993,10 +4284,15 @@
     el.setOpenaiRealtimeVoice.value = settings.openaiRealtimeVoice;
 
     el.setGoogleSearch.checked = settings.googleSearch;
+    el.setOpenaiSearchDepth.value = settings.openaiSearchDepth || 'low';
+    el.setHistoryLength.value = getHistoryLimit();
+    el.historyLenVal.textContent = `${getHistoryLimit()} сообщ.`;
+    el.setShowTokenUsage.checked = Boolean(settings.showTokenUsage);
     el.setCurrentGame.value = settings.currentGame;
     el.setSarcasm.value = settings.sarcasm;
     el.sarcasmVal.textContent = `${settings.sarcasm} / 5`;
 
+    el.setFrameSize.value = String(settings.frameSize || 1024);
     el.setAutoComment.checked = settings.autoComment;
     el.setPollInterval.value = settings.pollInterval;
     el.pollVal.textContent = `${settings.pollInterval} сек`;
@@ -4014,12 +4310,14 @@
     el.setTtsPitch.value = settings.ttsPitch;
     el.ttsPitchVal.textContent = Number(settings.ttsPitch).toFixed(2);
 
+    populateCameraSelect();
     populateBrowserVoices();
     syncModeVisibility();
   }
 
   function openSettings() {
     unlockAudio();
+    refreshCameraList(false);
     hydrateSettingsUI();
     el.settingsOverlay.classList.add('open');
   }
@@ -4029,9 +4327,8 @@
   }
 
   function bindEvents() {
-    // Bottom controls
-    el.btnFrontCam.addEventListener('click', () => toggleCamera('user'));
-    el.btnBackCam.addEventListener('click', () => toggleCamera('environment'));
+    // Bottom 4 controls
+    el.btnCam.addEventListener('click', toggleCamera);
     el.btnMic.addEventListener('click', toggleMic);
     el.btnMute.addEventListener('click', () => {
       unlockAudio();
@@ -4039,12 +4336,12 @@
       el.btnMute.classList.toggle('muted', isMuted);
       el.muteIcon.textContent = isMuted ? '🔇' : '🔊';
       el.muteLabel.textContent = isMuted ? 'Тихо' : 'Звук';
-      if (oaiRemoteAudioEl) oaiRemoteAudioEl.muted = isMuted;
+      applyOpenaiMuteState();
       if (isMuted) stopAllSpeech();
     });
     el.btnSettings.addEventListener('click', openSettings);
 
-    // Stop / interrupt
+    // Stop / interrupt or emotion preview on Eva card tap
     el.stopSpeakBtn.addEventListener('click', () => {
       unlockAudio();
       stopAllSpeech();
@@ -4055,9 +4352,10 @@
       if (isSpeaking) {
         stopAllSpeech();
       } else {
-        // Cycle through all 5 poses smoothly on tap!
-        const nextPose = (currentPose % 5) + 1;
-        setEmotion(currentEmotion, nextPose);
+        const idx = EMOTION_ORDER.indexOf(currentEmotion);
+        const nextEmo = EMOTION_ORDER[(idx + 1) % EMOTION_ORDER.length];
+        setEmotion(nextEmo);
+        if (nextEmo === 'calm' || nextEmo === 'smug') triggerLookAtUser(3200);
       }
     });
 
@@ -4127,7 +4425,10 @@
       el.setTtsModel.value = settings.ttsModel;
       saveSettings();
     });
-    el.setTtsModel.addEventListener('input', () => { settings.ttsModel = el.setTtsModel.value.trim(); saveSettings(); });
+    el.setTtsModel.addEventListener('input', () => {
+      settings.ttsModel = el.setTtsModel.value.trim();
+      saveSettings();
+    });
     el.setTtsVoice.addEventListener('change', () => { settings.ttsVoice = el.setTtsVoice.value; saveSettings(); });
 
     el.setLiveModelSelect.addEventListener('change', () => {
@@ -4135,7 +4436,10 @@
       el.setLiveModel.value = settings.liveModel;
       saveSettings();
     });
-    el.setLiveModel.addEventListener('input', () => { settings.liveModel = el.setLiveModel.value.trim(); saveSettings(); });
+    el.setLiveModel.addEventListener('input', () => {
+      settings.liveModel = el.setLiveModel.value.trim();
+      saveSettings();
+    });
     el.setLiveVoice.addEventListener('change', () => { settings.liveVoice = el.setLiveVoice.value; saveSettings(); });
     el.setLiveEndpoint.addEventListener('change', () => { settings.liveEndpoint = el.setLiveEndpoint.value; saveSettings(); });
 
@@ -4209,11 +4513,36 @@
       });
     });
 
+    // Search, game, tokens
     el.setGoogleSearch.addEventListener('change', () => { settings.googleSearch = el.setGoogleSearch.checked; saveSettings(); });
+    el.setOpenaiSearchDepth.addEventListener('change', () => { settings.openaiSearchDepth = el.setOpenaiSearchDepth.value; saveSettings(); });
+    el.setHistoryLength.addEventListener('input', () => {
+      settings.historyLength = Number(el.setHistoryLength.value);
+      el.historyLenVal.textContent = `${settings.historyLength} сообщ.`;
+      saveSettings();
+    });
+    el.setShowTokenUsage.addEventListener('change', () => { settings.showTokenUsage = el.setShowTokenUsage.checked; saveSettings(); });
     el.setCurrentGame.addEventListener('input', () => { settings.currentGame = el.setCurrentGame.value; saveSettings(); });
     el.setSarcasm.addEventListener('input', () => {
       settings.sarcasm = Number(el.setSarcasm.value);
       el.sarcasmVal.textContent = `${settings.sarcasm} / 5`;
+      saveSettings();
+    });
+
+    // Camera device & lens settings
+    el.setCameraDevice.addEventListener('change', () => {
+      settings.cameraDeviceId = el.setCameraDevice.value;
+      saveSettings();
+      if (cameraActive) startCamera();
+    });
+    el.btnRefreshCameras.addEventListener('click', async () => {
+      el.btnRefreshCameras.textContent = '⏳ Сканирую...';
+      await refreshCameraList(true);
+      el.btnRefreshCameras.textContent = '🔄 Обновить список камер';
+      appendMsg('sys', `Найдено камер/объективов: ${availableCameras.length}.`);
+    });
+    el.setFrameSize.addEventListener('change', () => {
+      settings.frameSize = Number(el.setFrameSize.value) || 1024;
       saveSettings();
     });
 
@@ -4266,7 +4595,6 @@
       window.speechSynthesis.onvoiceschanged = populateBrowserVoices;
     }
 
-    // Unlock audio on first pointer interaction anywhere
     document.addEventListener('pointerdown', unlockAudio, { once: true, passive: true });
   }
 
@@ -4274,12 +4602,14 @@
   function init() {
     try {
       bindDom();
+      preloadEvaSprites();
       hydrateSettingsUI();
       bindEvents();
-      setEmotion('calm', 1);
+      setEmotion('calm');
+      triggerLookAtUser(3800);
       requestAnimationFrame(drawEvaFrame);
 
-      appendMsg('eva', 'О, наконец-то запустил. Включай камеру, микрофон или пиши сюда — только кофе не пролей.');
+      appendMsg('eva', 'О, наконец-то запустил v2.0! Зацени новую комнату — включай камеру, микрофон или пиши сюда, только кофе не пролей.');
       if (!getActiveApiKey()) {
         const provName = settings.provider === 'openai' ? 'OpenAI' : 'Google AI Studio / OpenAI';
         appendMsg('sys', `Ева ${APP_VERSION} готова. Выбери провайдера и вставь API-ключ (${provName}) в ⚙️ Настройки.`, {
