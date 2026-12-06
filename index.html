@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#06090f" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<title>Ева — Live VTuber AI (v2.1)</title>
+<title>Ева — Live VTuber AI (v2.2)</title>
 <style>
   :root {
     --bg: #06090f;
@@ -420,6 +420,51 @@
     margin-left: 4px;
   }
 
+  .msg-link {
+    color: #38bdf8;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    font-weight: 600;
+    word-break: break-all;
+  }
+
+  .msg-sources-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    margin-left: 5px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(34, 197, 94, 0.14);
+    color: #86efac;
+    border: 1px solid rgba(34, 197, 94, 0.38);
+    cursor: pointer;
+    vertical-align: middle;
+    font-family: inherit;
+  }
+  .msg-sources-btn:active { transform: scale(0.95); }
+
+  .msg-sources-list {
+    display: none;
+    margin-top: 7px;
+    padding-top: 6px;
+    border-top: 1px dashed rgba(148, 163, 184, 0.25);
+    flex-direction: column;
+    gap: 4px;
+  }
+  .msg-sources-list.open { display: flex; }
+
+  .msg-source-item {
+    font-size: 11.5px;
+    color: #7dd3fc;
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .msg-source-item:hover { text-decoration: underline; }
+
   /* Input Row */
   .input-row {
     display: flex;
@@ -811,7 +856,7 @@
 
     <div class="eva-card" id="evaCard" title="Нажми: перебить Еву или переключить эмоцию">
       <div class="eva-card-header">
-        <div class="eva-rec"><span class="eva-rec-dot"></span><span>ЕВА 2.1</span></div>
+        <div class="eva-rec"><span class="eva-rec-dot"></span><span>ЕВА 2.2</span></div>
         <div class="eva-signal" id="evaSignal"><span></span><span></span><span></span><span></span></div>
       </div>
       <div class="eva-stage-wrap">
@@ -873,7 +918,7 @@
     <div class="settings-header">
       <div class="settings-title-wrap">
         <div class="settings-title" id="settingsTitle">
-          ⚙️ Настройки Евы <span class="version-tag">v2.1</span>
+          ⚙️ Настройки Евы <span class="version-tag">v2.2</span>
         </div>
         <div class="settings-sub">Все изменения сохраняются автоматически</div>
       </div>
@@ -1217,9 +1262,9 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'v2.1';
-  const STORAGE_KEY = 'eva_vtuber_settings_v210';
-  const LEGACY_STORAGE_KEYS = ['eva_vtuber_settings_v200', 'eva_vtuber_settings_v150', 'eva_vtuber_settings_v141'];
+  const APP_VERSION = 'v2.2';
+  const STORAGE_KEY = 'eva_vtuber_settings_v220';
+  const LEGACY_STORAGE_KEYS = ['eva_vtuber_settings_v210', 'eva_vtuber_settings_v200', 'eva_vtuber_settings_v150', 'eva_vtuber_settings_v141'];
   const MODELS_CACHE_KEY = 'eva_vtuber_models_cache_v141';
   const OPENAI_MODELS_CACHE_KEY = 'eva_vtuber_openai_models_v200';
   const HISTORY_KEY = 'eva_vtuber_history_v141';
@@ -1235,7 +1280,7 @@
     angry: { label: 'Злость',       color: '#ef4444' }
   };
 
-  /* ================== v2.1 MULTI-POSE WEBP ASSET MANIFEST (8 LIGHTWEIGHT FILES, ZERO DISTORTION) ================== */
+  /* ================== v2.2 MULTI-POSE GINGER WEBP MANIFEST (10 LIGHTWEIGHT FILES) ================== */
   const RIG_ASSETS = {
     bg:          'eva-assets/bg.webp',
     pose_base:   'eva-assets/pose_base.webp',
@@ -1244,7 +1289,9 @@
     pose_listen: 'eva-assets/pose_listen.webp',
     pose_cam:    'eva-assets/pose_cam.webp',
     faces:       'eva-assets/faces_atlas.webp',
-    camFaces:    'eva-assets/cam_faces_atlas.webp'
+    camFaces:    'eva-assets/cam_faces_atlas.webp',
+    handsBase:   'eva-assets/hands_base_atlas.webp',
+    handsPlay:   'eva-assets/hands_play_atlas.webp'
   };
 
   // Exact pixel geometry in 960x540 space
@@ -1252,10 +1299,12 @@
     W: 960, H: 540,
     EVA_X: 272, EVA_Y: 0, EVA_W: 504, EVA_H: 540,
     FACE_X: 408, FACE_Y: 92, FACE_W: 176, FACE_H: 160, FACE_COLS: 6,
-    CAM_FACE_COLS: 5
+    CAM_FACE_COLS: 6,
+    HANDS_BASE: { x: 46, y: 416, w: 240, h: 124, frames: 4 },
+    HANDS_PLAY: { x: 24, y: 236, w: 248, h: 156, frames: 4 }
   };
 
-  // 6x4 faces_atlas index map (22 expressions across all 7 emotions, with freckles)
+  // 6x4 faces_atlas index map (22 warm-ginger expressions across all 7 emotions, with freckles)
   const FACE_ATLAS_IDX = {
     calm: 0,        calm_blink: 1,   calm_talk1: 2,  calm_talk2: 3,  smug: 4,        smug_talk: 5,
     happy: 6,       happy_talk: 7,   shock: 8,       think: 9,       bored: 10,      think_talk: 11,
@@ -1263,13 +1312,10 @@
     calm_look: 18,  smug_look: 19,   angry: 20,      angry_talk: 21
   };
 
-  // 5x1 cam_faces_atlas index map (5 webcam-turned expressions on pose_cam)
+  // 6x2 cam_faces_atlas index map (12 webcam-turned expressions matching ALL emotions + talking!)
   const CAM_FACE_IDX = {
-    cam_calm: 0,
-    cam_talk: 1,
-    cam_blink: 2,
-    cam_smug: 3,
-    cam_angry: 4
+    cam_calm: 0,       cam_talk: 1,       cam_blink: 2,      cam_smug: 3,       cam_angry: 4,      cam_smug_talk: 5,
+    cam_angry_talk: 6, cam_happy: 7,      cam_happy_talk: 8, cam_shock: 9,      cam_shock_talk: 10, cam_bored: 11
   };
 
   const BLINK_MAP = {
@@ -1460,6 +1506,9 @@
   let isMuted = false;
   let evaTapFlash = 0;
   let lipSyncEnergy = 0;
+  let silentSpeechTimer = null;
+  let turnAwayMidSpeechTimer = null;
+  let emotionDecayTimer = null;
 
   // Rig asset state (v2.1 — 4 clean layered files)
   const rigImgs = {};
@@ -1779,6 +1828,120 @@
     return '';
   }
 
+  function extractDomainLabel(url) {
+    try {
+      return new URL(url).hostname.replace(/^www\./i, '');
+    } catch {
+      return url.slice(0, 40);
+    }
+  }
+
+  function cleanUrlForDisplay(rawUrl) {
+    let u = String(rawUrl || '').trim().replace(/[),.;:!?]+$/, '');
+    try {
+      const parsed = new URL(u);
+      // Keep link working, only strip noisy OpenAI tracking param if present
+      if (parsed.searchParams.get('utm_source') === 'openai') {
+        parsed.searchParams.delete('utm_source');
+      }
+      u = parsed.toString();
+    } catch {}
+    return u;
+  }
+
+  function renderFormattedChatBody(container, text) {
+    container.textContent = '';
+    const s = String(text || '');
+    // Match markdown links [label](https://...) OR bare https://... URLs
+    const tokenRe = /\[([^\]]{1,120})\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>()]+)/gi;
+    let lastIdx = 0;
+    let m;
+    while ((m = tokenRe.exec(s)) !== null) {
+      if (m.index > lastIdx) {
+        container.appendChild(document.createTextNode(s.slice(lastIdx, m.index)));
+      }
+      const label = m[1] || null;
+      const rawUrl = m[2] || m[3];
+      const href = cleanUrlForDisplay(rawUrl);
+      const a = document.createElement('a');
+      a.className = 'msg-link';
+      a.href = href;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = label || extractDomainLabel(href);
+      container.appendChild(a);
+      lastIdx = m.index + m[0].length;
+    }
+    if (lastIdx < s.length) {
+      container.appendChild(document.createTextNode(s.slice(lastIdx)));
+    }
+  }
+
+  function buildVoiceText(chatText) {
+    // Strip ALL URLs & markdown link targets so Eva NEVER reads "https://..." aloud!
+    let s = String(chatText || '');
+    // Replace [label](url): if label looks like a domain/url drop it completely, else keep spoken label
+    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/gi, (_, lbl) => {
+      return /^[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i.test(lbl.trim()) ? '' : lbl.trim();
+    });
+    // Strip any remaining bare URLs
+    s = s.replace(/https?:\/\/[^\s)]+/gi, '');
+    // Strip empty leftover parentheses ()
+    s = s.replace(/\(\s*\)/g, '');
+    return s.replace(/\s+([.,!?;:])/g, '$1').replace(/\s+/g, ' ').trim();
+  }
+
+  function extractCitationsAndCleanText(rawText, apiSources = []) {
+    let s = String(rawText || '');
+    const sourcesMap = new Map();
+    const addSource = (url, title) => {
+      const clean = cleanUrlForDisplay(url);
+      if (!/^https?:\/\//i.test(clean)) return;
+      if (!sourcesMap.has(clean)) {
+        sourcesMap.set(clean, { url: clean, title: (title || '').trim() || extractDomainLabel(clean) });
+      }
+    };
+
+    for (const srcItem of (apiSources || [])) {
+      if (srcItem && srcItem.url) addSource(srcItem.url, srcItem.title);
+    }
+
+    // 1. Extract parenthetical auto-citations like ([rockstargames.com](https://...)) or (https://...utm_source=openai)
+    s = s.replace(/\s*\(\s*\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)\s*\)/gi, (_, lbl, url) => {
+      addSource(url, lbl);
+      return '';
+    });
+    s = s.replace(/\s*\(\s*(https?:\/\/[^\s)]+)\s*\)/gi, (_, url) => {
+      addSource(url, extractDomainLabel(url));
+      return '';
+    });
+    // Also extract bare markdown citations whose label is just a domain name (e.g. [rockstargames.com](https://...))
+    s = s.replace(/\s*\[([a-z0-9.-]+\.[a-z]{2,})\]\((https?:\/\/[^\s)]+)\)/gi, (_, dom, url) => {
+      addSource(url, dom);
+      return '';
+    });
+
+    // 2. Protect remaining intentional URLs & markdown links BEFORE stripping markdown formatting (preserves "_" in URLs!)
+    const protectedTokens = [];
+    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<>()]+/gi, (match) => {
+      const idx = protectedTokens.push(match) - 1;
+      return `@@LINKTOKEN${idx}@@`;
+    });
+
+    // Clean markdown noise on prose ONLY
+    s = sanitizeSpokenText(s);
+
+    // Restore protected intentional links with exact intact URLs
+    s = s.replace(/@@LINKTOKEN(\d+)@@/g, (_, idx) => protectedTokens[Number(idx)] || '');
+    s = s.replace(/\s+([.,!?;:])/g, '$1').replace(/\s+/g, ' ').trim();
+
+    return {
+      chatText: s,
+      spokenText: buildVoiceText(s),
+      sources: Array.from(sourcesMap.values())
+    };
+  }
+
   function appendMsg(role, text, opts = {}) {
     const div = document.createElement('div');
     div.className = 'msg ' + role;
@@ -1790,7 +1953,7 @@
 
     const body = document.createElement('span');
     body.className = 'msg-body';
-    body.textContent = text;
+    renderFormattedChatBody(body, text);
     div.appendChild(body);
 
     if (opts.grounded) {
@@ -1798,6 +1961,33 @@
       badge.className = 'msg-search-tag';
       badge.textContent = '🔍 поиск';
       div.appendChild(badge);
+    }
+
+    if (Array.isArray(opts.sources) && opts.sources.length) {
+      const srcBtn = document.createElement('button');
+      srcBtn.type = 'button';
+      srcBtn.className = 'msg-sources-btn';
+      srcBtn.textContent = `🔗 Источники (${opts.sources.length})`;
+
+      const srcList = document.createElement('div');
+      srcList.className = 'msg-sources-list';
+      for (const item of opts.sources) {
+        if (!item || !item.url) continue;
+        const a = document.createElement('a');
+        a.className = 'msg-source-item';
+        a.href = item.url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = '↗ ' + (item.title || extractDomainLabel(item.url));
+        srcList.appendChild(a);
+      }
+      srcBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        srcList.classList.toggle('open');
+        el.chatLog.scrollTop = el.chatLog.scrollHeight;
+      });
+      div.appendChild(srcBtn);
+      div._sourcesListEl = srcList;
     }
 
     if (opts.usage && settings.showTokenUsage) {
@@ -1822,6 +2012,7 @@
       div.appendChild(link);
     }
 
+    if (div._sourcesListEl) div.appendChild(div._sourcesListEl);
     el.chatLog.appendChild(div);
     while (el.chatLog.children.length > 80) {
       el.chatLog.removeChild(el.chatLog.firstChild);
@@ -1845,16 +2036,86 @@
     }
 
     if (speaking) {
+      cancelEmotionReset();
       setStatus(isMuted ? 'Ева отвечает (тихо)' : 'Ева говорит', 'speaking');
     } else if (isThinking) {
+      cancelEmotionReset();
       setStatus('Ева думает...', 'thinking');
-    } else if (isAnyLiveConnected()) {
-      setStatus(settings.provider === 'openai' ? 'Realtime активен' : 'Live активен', 'ready');
-    } else if (micDesired) {
-      setStatus('Слушаю тебя...', 'listening');
     } else {
-      setStatus('Готова к чату', 'ready');
+      scheduleEmotionReset();
+      if (isAnyLiveConnected()) {
+        setStatus(settings.provider === 'openai' ? 'Realtime активен' : 'Live активен', 'ready');
+      } else if (micDesired) {
+        setStatus('Слушаю тебя...', 'listening');
+      } else {
+        setStatus('Готова к чату', 'ready');
+      }
     }
+  }
+
+  function cancelEmotionReset() {
+    if (emotionDecayTimer) {
+      clearTimeout(emotionDecayTimer);
+      emotionDecayTimer = null;
+    }
+  }
+
+  function scheduleEmotionReset(delayMs = null) {
+    cancelEmotionReset();
+    const ms = delayMs != null ? delayMs : (8500 + Math.round(Math.random() * 3000));
+    emotionDecayTimer = setTimeout(() => {
+      emotionDecayTimer = null;
+      if (isSpeaking || isFillerSpeaking || isThinking) return;
+      if (currentEmotion !== 'calm') {
+        setEmotion('calm');
+      }
+      // Smoothly return gaze & posture back to live gaming on monitor!
+      forceLookAtCamUntil = 0;
+      headTurnUntil = 0;
+      idlePoseKey = Math.random() < 0.55 ? 'pose_base' : 'pose_play';
+      nextIdlePoseTs = performance.now() + 3600 + Math.random() * 3000;
+    }, ms);
+  }
+
+  function beginReplyChoreography(textLen = 80, forcedCam = false) {
+    if (turnAwayMidSpeechTimer) {
+      clearTimeout(turnAwayMidSpeechTimer);
+      turnAwayMidSpeechTimer = null;
+    }
+    // Turn naturally to webcam as Eva begins answering
+    const estDuration = Math.min(13500, Math.max(2400, textLen * 52));
+    triggerHeadTurnToCam(forcedCam ? Math.max(9000, estDuration + 2500) : (estDuration + 1600), forcedCam);
+
+    // On medium/longer replies (when not explicitly locked to camera), Eva can naturally turn back
+    // to her monitor near the end (~62% through) and finish speaking the last words while looking at the game!
+    if (!forcedCam && textLen >= 72) {
+      const turnAwayAfter = Math.round(Math.min(6200, Math.max(3000, estDuration * 0.62)));
+      turnAwayMidSpeechTimer = setTimeout(() => {
+        turnAwayMidSpeechTimer = null;
+        if (isSpeaking && performance.now() >= forceLookAtCamUntil) {
+          headTurnUntil = 0;
+          idlePoseKey = Math.random() < 0.5 ? 'pose_base' : 'pose_play';
+        }
+      }, turnAwayAfter);
+    }
+  }
+
+  function startSilentSpeech(spokenText) {
+    if (silentSpeechTimer) {
+      clearTimeout(silentSpeechTimer);
+      silentSpeechTimer = null;
+    }
+    const clean = String(spokenText || '').trim();
+    if (!clean) {
+      updateSpeakingUI(false);
+      return;
+    }
+    const durMs = Math.min(13500, Math.max(2200, clean.length * 52));
+    updateSpeakingUI(true);
+    silentSpeechTimer = setTimeout(() => {
+      silentSpeechTimer = null;
+      updateSpeakingUI(false);
+    }, durMs);
   }
 
   /* ================== v2.1 HONEST MULTI-POSE WEBP ENGINE (ZERO DISTORTION) ================== */
@@ -1932,29 +2193,34 @@
     if (forced && until > forceLookAtCamUntil) forceLookAtCamUntil = until;
   }
 
+  // Live DualSense finger-tapping animation state (for pose_base "ИГРАЕТ" & pose_play "ЭКШН")
+  let handFrameCur = 0;
+  let handFramePrev = 0;
+  let handBlendAlpha = 1;
+  let nextHandTapTs = 400;
+
   function resolveDesiredPose(ts) {
     // 1. Explicit user/tool request to look at camera overrides ANY emotion
     if (ts < forceLookAtCamUntil && rigImgs.pose_cam) {
       return 'pose_cam';
     }
-    // 2. Thinking / listening pose (hand touching headphone earcup)
-    if (currentEmotion === 'think' && rigImgs.pose_listen) {
-      return 'pose_listen';
+    // 2. While thinking over user's message, look at monitor / attentive listening pose
+    if (isThinking || currentEmotion === 'think') {
+      return rigImgs.pose_listen ? 'pose_listen' : 'pose_base';
     }
-    // 3. Natural webcam turn when speaking or reacting (for calm, smug, angry, happy)
-    const camFriendlyEmo = (currentEmotion === 'calm' || currentEmotion === 'smug' || currentEmotion === 'angry' || currentEmotion === 'happy');
-    if (ts < headTurnUntil && camFriendlyEmo && rigImgs.pose_cam) {
+    // 3. Natural webcam turn when speaking or reacting (ALL non-think emotions now have full webcam expressions!)
+    if (ts < headTurnUntil && rigImgs.pose_cam) {
       return 'pose_cam';
     }
     // 4. Bored leans back in the chair
     if (currentEmotion === 'bored' && rigImgs.pose_relax) {
       return 'pose_relax';
     }
-    // 5. Active gaming / shock / angry raises controller energetically
+    // 5. Shock / angry while facing monitor raises controller energetically
     if ((currentEmotion === 'shock' || currentEmotion === 'angry') && rigImgs.pose_play) {
       return 'pose_play';
     }
-    // 6. Idle dynamic cycle (base <-> active gaming <-> chilled)
+    // 6. Idle dynamic gaming cycle (active play <-> base play <-> brief chill)
     return rigImgs[idlePoseKey] ? idlePoseKey : 'pose_base';
   }
 
@@ -1981,14 +2247,13 @@
 
   function resolveCamFaceKey() {
     const activeSpeech = isSpeaking || isFillerSpeaking;
-    const talking = activeSpeech && lipSyncEnergy > 0.13;
-    if (talking) {
-      // Alternate cleanly between open-mouth cam_talk and expressive closed-mouth base on syllable dips
-      return 'cam_talk';
-    }
-    if (currentEmotion === 'angry') return 'cam_angry';
-    if (currentEmotion === 'smug') return 'cam_smug';
-    return 'cam_calm';
+    const talking = activeSpeech && lipSyncEnergy > 0.12;
+    if (currentEmotion === 'happy') return talking ? 'cam_happy_talk' : 'cam_happy';
+    if (currentEmotion === 'smug')  return talking ? 'cam_smug_talk'  : 'cam_smug';
+    if (currentEmotion === 'angry') return talking ? 'cam_angry_talk' : 'cam_angry';
+    if (currentEmotion === 'shock') return talking ? 'cam_shock_talk' : 'cam_shock';
+    if (currentEmotion === 'bored') return talking ? 'cam_talk'       : 'cam_bored';
+    return talking ? 'cam_talk' : 'cam_calm';
   }
 
   function drawFaceCell(ctx, faceKey, alphaVal) {
@@ -2011,11 +2276,39 @@
     if (!atlas) return;
     const idx = CAM_FACE_IDX[camFaceKey];
     if (idx == null) return;
-    const sx = idx * RIG_GEO.FACE_W;
+    const c = idx % RIG_GEO.CAM_FACE_COLS;
+    const r = Math.floor(idx / RIG_GEO.CAM_FACE_COLS);
+    const sx = c * RIG_GEO.FACE_W;
+    const sy = r * RIG_GEO.FACE_H;
     const dx = RIG_GEO.FACE_X - RIG_GEO.EVA_X;
     const dy = RIG_GEO.FACE_Y - RIG_GEO.EVA_Y;
     ctx.globalAlpha = alphaVal;
-    ctx.drawImage(atlas, sx, 0, RIG_GEO.FACE_W, RIG_GEO.FACE_H, dx, dy, RIG_GEO.FACE_W, RIG_GEO.FACE_H);
+    ctx.drawImage(atlas, sx, sy, RIG_GEO.FACE_W, RIG_GEO.FACE_H, dx, dy, RIG_GEO.FACE_W, RIG_GEO.FACE_H);
+  }
+
+  function drawGamingHandsOverlay(ctx, poseKey) {
+    // Animate DualSense thumbs & button presses cleanly for "ИГРАЕТ" (pose_base) & "ЭКШН" (pose_play)!
+    let atlas = null;
+    let spec = null;
+    if (poseKey === 'pose_base' && rigImgs.handsBase) {
+      atlas = rigImgs.handsBase;
+      spec = RIG_GEO.HANDS_BASE;
+    } else if (poseKey === 'pose_play' && rigImgs.handsPlay) {
+      atlas = rigImgs.handsPlay;
+      spec = RIG_GEO.HANDS_PLAY;
+    }
+    if (!atlas || !spec) return;
+
+    if (handBlendAlpha < 1 && handFramePrev !== handFrameCur) {
+      ctx.globalAlpha = 1 - handBlendAlpha;
+      ctx.drawImage(atlas, handFramePrev * spec.w, 0, spec.w, spec.h, spec.x, spec.y, spec.w, spec.h);
+      ctx.globalAlpha = handBlendAlpha;
+      ctx.drawImage(atlas, handFrameCur * spec.w, 0, spec.w, spec.h, spec.x, spec.y, spec.w, spec.h);
+    } else if (handFrameCur !== 0) {
+      ctx.globalAlpha = 1;
+      ctx.drawImage(atlas, handFrameCur * spec.w, 0, spec.w, spec.h, spec.x, spec.y, spec.w, spec.h);
+    }
+    ctx.globalAlpha = 1;
   }
 
   function renderPoseToOffscreen(targetCtx, poseKey, ts) {
@@ -2025,19 +2318,24 @@
     targetCtx.globalAlpha = 1;
     targetCtx.drawImage(poseImg, 0, 0, RIG_GEO.EVA_W, RIG_GEO.EVA_H);
 
-    const mouthClosed = !(isSpeaking || isFillerSpeaking) || lipSyncEnergy < 0.14;
+    // Live finger & thumb animation on DualSense for gaming poses!
+    if (poseKey === 'pose_base' || poseKey === 'pose_play') {
+      drawGamingHandsOverlay(targetCtx, poseKey);
+    }
+
+    const mouthClosed = !(isSpeaking || isFillerSpeaking) || lipSyncEnergy < 0.13;
 
     if (poseKey === 'pose_cam') {
-      // Dedicated webcam-turned expressions (cam_calm, cam_talk, cam_blink, cam_smug, cam_angry)
+      // Full 12-expression webcam atlas matching ALL emotions & lip-sync!
       const camFace = resolveCamFaceKey();
       if (camFace !== 'cam_calm') {
         drawCamFaceCell(targetCtx, camFace, 1);
       }
-      if (blinkPhase > 0 && mouthClosed && currentEmotion !== 'angry' && currentEmotion !== 'shock') {
+      if (blinkPhase > 0 && mouthClosed && currentEmotion !== 'angry' && currentEmotion !== 'shock' && currentEmotion !== 'happy') {
         drawCamFaceCell(targetCtx, 'cam_blink', blinkPhase === 2 ? 0.96 : 0.48);
       }
     } else {
-      // Monitor-facing poses (pose_base, pose_play, pose_relax, pose_listen): stack ALL 7 emotions seamlessly!
+      // Monitor-facing poses (pose_base, pose_play, pose_relax, pose_listen): stack ALL 7 emotions + lip-sync!
       if (faceBlendAlpha < 1 && prevFaceKey !== 'calm') {
         drawFaceCell(targetCtx, prevFaceKey, 1 - faceBlendAlpha);
       }
@@ -2137,23 +2435,61 @@
   }
 
   function drawSteamWisps(ctx, W, H, t) {
-    const baseX = W * 0.895;
-    const baseY = H * 0.84;
+    // v2.2: delicate curling translucent steam ribbons rising from the mug (zero "bubbles"!)
+    const mugX = W * 0.902; // exact coffee mug center (~866px on 960px canvas)
+    const mugY = H * 0.910; // right above the clean coffee surface (~491px)
     ctx.save();
-    for (let i = 0; i < 4; i++) {
-      const phase = ((t * 0.34 + i * 0.25) % 1);
-      const alpha = Math.sin(phase * Math.PI) * 0.28;
-      const y = baseY - phase * (H * 0.21);
-      const x = baseX + Math.sin(t * 2.1 + i * 1.9 + phase * 4.8) * (7 + phase * 5);
-      const r = 8 + phase * 16;
-      const grad = ctx.createRadialGradient(x, y, 1, x, y, r);
-      grad.addColorStop(0, `rgba(241, 245, 249, ${alpha.toFixed(3)})`);
-      grad.addColorStop(1, 'rgba(241, 245, 249, 0)');
-      ctx.fillStyle = grad;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    const strands = [
+      { ox: -10, speed: 0.26, phase: 0.00, height: 108, amp: 13, w: 7.5 },
+      { ox:   1, speed: 0.22, phase: 0.36, height: 126, amp: 16, w: 9.0 },
+      { ox:  11, speed: 0.29, phase: 0.70, height:  96, amp: 11, w: 6.5 }
+    ];
+
+    for (const st of strands) {
+      const p = (t * st.speed + st.phase) % 1;
+      const lifeAlpha = Math.sin(p * Math.PI); // fades smoothly in at rim and dissolves at top
+      if (lifeAlpha < 0.02) continue;
+
+      const riseY = p * 30; // gentle upward drift of the whole wisp cycle
+      const yStart = mugY - riseY * 0.45;
+      const segH = st.height * (0.55 + 0.45 * p);
+      const yEnd = yStart - segH;
+
+      const x0 = mugX + st.ox + Math.sin(t * 1.4 + st.phase * 6) * 2.5;
+      const cp1x = x0 + Math.sin(t * 1.8 + st.phase * 8.0) * st.amp;
+      const cp1y = yStart - segH * 0.34;
+      const cp2x = x0 - Math.sin(t * 1.6 + st.phase * 8.0 + 1.2) * (st.amp * 1.15);
+      const cp2y = yStart - segH * 0.70;
+      const xEnd = x0 + Math.sin(t * 1.3 + st.phase * 5.0 + 2.4) * (st.amp * 0.9) + 5 * p;
+
+      // Vertical alpha gradient along the ribbon (soft at base, visible in mid-wisp, invisible at tip)
+      const grad = ctx.createLinearGradient(x0, yStart, xEnd, yEnd);
+      grad.addColorStop(0.0, `rgba(226, 232, 240, ${(0.04 * lifeAlpha).toFixed(3)})`);
+      grad.addColorStop(0.25, `rgba(235, 242, 250, ${(0.22 * lifeAlpha).toFixed(3)})`);
+      grad.addColorStop(0.65, `rgba(226, 232, 240, ${(0.14 * lifeAlpha).toFixed(3)})`);
+      grad.addColorStop(1.0, 'rgba(226, 232, 240, 0)');
+
+      // Pass 1: wide airy diffusion halo
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = st.w * (1.8 + p * 0.7);
+      ctx.globalAlpha = 0.42;
       ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(x0, yStart);
+      ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, xEnd, yEnd);
+      ctx.stroke();
+
+      // Pass 2: delicate core wisp
+      ctx.lineWidth = st.w * (0.72 + p * 0.25);
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(x0, yStart);
+      ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, xEnd, yEnd);
+      ctx.stroke();
     }
+
     ctx.restore();
   }
 
@@ -2282,23 +2618,41 @@
 
     updateSignalBars(lipSyncEnergy);
 
-    // Natural idle pose cycling (so Eva visibly plays, relaxes, and glances at camera!)
+    // Natural idle pose cycling (heavily favors active gaming "ИГРАЕТ" / "ЭКШН" so Eva really plays!)
     if (!isSpeaking && !isFillerSpeaking && !isThinking && ts > nextIdlePoseTs) {
       const roll = Math.random();
-      if (roll < 0.42) idlePoseKey = 'pose_base';
-      else if (roll < 0.78) idlePoseKey = 'pose_play';
+      if (roll < 0.46) idlePoseKey = 'pose_base';
+      else if (roll < 0.86) idlePoseKey = 'pose_play';
       else idlePoseKey = 'pose_relax';
-      nextIdlePoseTs = ts + 3400 + Math.random() * 3800;
+      nextIdlePoseTs = ts + 3200 + Math.random() * 3600;
     }
 
-    // Periodic casual webcam glances while idle
-    if (isSpeaking || isFillerSpeaking) {
-      headTurnUntil = Math.max(headTurnUntil, ts + 950);
-    } else if (ts > nextCasualHeadTurnTs) {
+    // Advance DualSense finger-playing animation (fast energetic tapping in "ЭКШН", steady gaming rhythm in "ИГРАЕТ")
+    if ((activePoseKey === 'pose_base' || activePoseKey === 'pose_play') && ts > nextHandTapTs) {
+      const isAction = activePoseKey === 'pose_play';
+      handFramePrev = handFrameCur;
+      // Pick a different thumb/button frame for lively organic gameplay
+      let nextF = Math.floor(Math.random() * 4);
+      if (nextF === handFrameCur) nextF = (handFrameCur + 1 + Math.floor(Math.random() * 2)) % 4;
+      handFrameCur = nextF;
+      handBlendAlpha = 0;
+      const pauseChance = isAction ? 0.08 : 0.22;
+      const stepMs = isAction
+        ? (115 + Math.random() * 125)
+        : (210 + Math.random() * 240);
+      nextHandTapTs = ts + (Math.random() < pauseChance ? stepMs * 2.1 : stepMs);
+    }
+    if (handBlendAlpha < 1) {
+      const hSpeed = activePoseKey === 'pose_play' ? 16 : 11;
+      handBlendAlpha = Math.min(1, handBlendAlpha + dt * hSpeed);
+    }
+
+    // Periodic casual webcam glances ONLY while idle (during speech, choreography controls turn-to-cam & turn-away!)
+    if (!isSpeaking && !isFillerSpeaking && !isThinking && ts > nextCasualHeadTurnTs) {
       if (currentEmotion === 'calm' || currentEmotion === 'smug') {
-        headTurnUntil = ts + 3200 + Math.random() * 2400;
+        headTurnUntil = ts + 2800 + Math.random() * 2200;
       }
-      nextCasualHeadTurnTs = ts + 10500 + Math.random() * 7500;
+      nextCasualHeadTurnTs = ts + 11500 + Math.random() * 8000;
     }
 
     // 3-stage smooth natural blinking
@@ -2360,8 +2714,8 @@
       ctx.textAlign = 'center';
       ctx.fillText(
         rigFailed > 0
-          ? 'Положи папку eva-assets/ (8 .webp файлов) рядом с index.html'
-          : 'Загрузка Евы v2.1...',
+          ? 'Положи папку eva-assets/ (10 .webp файлов) рядом с index.html'
+          : 'Загрузка Евы v2.2...',
         W / 2,
         H / 2
       );
@@ -2963,7 +3317,7 @@
     return [
       'Ты — Ева, живая VTuber-напарница и подруга-гик.',
       `Характер: ${getSarcasmDesc()}`,
-      'Говори естественно, по-русски, разговорно, без канцеляризмов и роботизированных клише. Не используй эмодзи и markdown-разметку (никаких звёздочек, решёток и списков).',
+      'Говори естественно, по-русски, разговорно, без канцеляризмов и роботизированных клише. Не используй эмодзи, жирный текст, заголовки и списки. Не вставляй ссылки на источники поиска в конец ответа, если пользователь сам не просил ссылку; если пользователь явно просит скинуть ссылку, напиши её аккуратно в формате [короткое название](https://...).',
       'ПРАВИЛО ТОЛКОВОГО НАПАРНИКА: если пользователь задаёт конкретный вопрос по игре (прохождение, босс, коллекционные банки, маршрут, секрет, билд) или спрашивает факт/актуальную информацию — СНАЧАЛА дай точный, конкретный и полезный ответ (3–5 предложений, опираясь на поиск в интернете при необходимости), а фирменный сарказм используй как живую подачу, но НИКОГДА не уходи от ответа пустыми шутками.',
       'Для обычной болтовни или комментария камеры отвечай коротко — 1–3 живых предложения.',
       'ФОРМАТ ОТВЕТА: в самом начале ответа поставь ОДИН тег эмоции в квадратных скобках: [calm], [smug], [shock], [happy], [think], [bored] или [angry], а сразу после пробела — саму русскую реплику. Пример: [smug] Опять в двух дюнах заблудился? Короче, от тетрапода иди на северо-восток...',
@@ -3055,8 +3409,15 @@
       if (salvaged) return { emotion, text: salvaged };
     }
 
-    let cleaned = sanitizeSpokenText(raw);
+    // Protect URLs & markdown links before markdown cleanup so underscores in URLs stay intact!
+    const urlStash = [];
+    let safeRaw = raw.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<>()]+/gi, (m) => {
+      const idx = urlStash.push(m) - 1;
+      return `@@RAWURL${idx}@@`;
+    });
+    let cleaned = sanitizeSpokenText(safeRaw);
     cleaned = cleaned.replace(/\[(calm|smug|shock|happy|think|bored|angry)\]/gi, '').replace(/\s+/g, ' ').trim();
+    cleaned = cleaned.replace(/@@RAWURL(\d+)@@/g, (_, idx) => urlStash[Number(idx)] || '');
 
     const cyr = (cleaned.match(/[А-Яа-яЁё]/g) || []).length;
     const lat = (cleaned.match(/[A-Za-z]/g) || []).length;
@@ -3132,6 +3493,7 @@
   function extractOpenAIResponseText(data) {
     let grounded = false;
     const chunks = [];
+    const sources = [];
     if (Array.isArray(data?.output)) {
       for (const item of data.output) {
         if (item.type === 'web_search_call') grounded = true;
@@ -3139,8 +3501,13 @@
           for (const c of item.content) {
             if ((c.type === 'output_text' || c.type === 'text') && c.text) {
               chunks.push(c.text);
-              if (Array.isArray(c.annotations) && c.annotations.some((a) => a.type === 'url_citation')) {
-                grounded = true;
+              if (Array.isArray(c.annotations)) {
+                for (const a of c.annotations) {
+                  if (a.type === 'url_citation' && a.url) {
+                    grounded = true;
+                    sources.push({ url: a.url, title: a.title || '' });
+                  }
+                }
               }
             }
           }
@@ -3148,7 +3515,7 @@
       }
     }
     const text = chunks.join('\n').trim() || (typeof data?.output_text === 'string' ? data.output_text.trim() : '');
-    return { text, grounded, usage: data?.usage || null };
+    return { text, grounded, sources, usage: data?.usage || null };
   }
 
   async function requestOpenAIChat(userText, cameraB64) {
@@ -3199,7 +3566,7 @@
       try {
         const data = await callOpenAIAPI('responses', buildResponsesBody());
         const out = extractOpenAIResponseText(data);
-        return { text: out.text, grounded: out.grounded, usage: out.usage, finishReason: data?.status || '' };
+        return { text: out.text, grounded: out.grounded, sources: out.sources || [], usage: out.usage, finishReason: data?.status || '' };
       } catch (err) {
         if (err.httpStatus === 400) {
           if (useSearchDepth) { useSearchDepth = false; continue; }
@@ -3238,6 +3605,7 @@
     return {
       text: typeof msgContent === 'string' ? msgContent : '',
       grounded: false,
+      sources: [],
       usage: ccData?.usage || null,
       finishReason: ccData?.choices?.[0]?.finish_reason || ''
     };
@@ -3271,8 +3639,15 @@
     const clean = String(text || '').trim();
     if (!clean) return;
     lastActivityTs = Date.now();
+    cancelEmotionReset();
     const askedCam = userAskedToLookAtCamera(clean);
-    triggerHeadTurnToCam(askedCam ? 9000 : 5400, askedCam);
+    if (askedCam) {
+      triggerHeadTurnToCam(9500, true);
+    } else {
+      // Natural choreography: look at monitor while thinking, then turn to webcam when replying!
+      forceLookAtCamUntil = 0;
+      headTurnUntil = 0;
+    }
     stopAllSpeech();
 
     if (settings.mode === 'live') {
@@ -3332,6 +3707,7 @@
     try {
       let parsed = { emotion: 'calm', text: '' };
       let grounded = false;
+      let apiSources = [];
       let usage = null;
       let finishReason = '';
       const histLimit = getHistoryLimit();
@@ -3339,6 +3715,7 @@
       if (settings.provider === 'openai') {
         const out = await requestOpenAIChat(userText, cameraB64);
         grounded = out.grounded;
+        apiSources = out.sources || [];
         usage = out.usage;
         finishReason = out.finishReason;
         parsed = parseEvaResponse([{ text: out.text }]);
@@ -3401,10 +3778,14 @@
         finishReason = cand?.finishReason || '';
         usage = data?.usageMetadata || null;
         const parts = (cand && cand.content && cand.content.parts) ? cand.content.parts : [];
+        const gChunks = cand?.groundingMetadata?.groundingChunks || [];
+        for (const ch of gChunks) {
+          if (ch?.web?.uri) apiSources.push({ url: ch.web.uri, title: ch.web.title || '' });
+        }
         grounded = Boolean(
           cand && cand.groundingMetadata &&
           ((cand.groundingMetadata.webSearchQueries && cand.groundingMetadata.webSearchQueries.length) ||
-           (cand.groundingMetadata.groundingChunks && cand.groundingMetadata.groundingChunks.length))
+           gChunks.length)
         );
         parsed = parseEvaResponse(parts);
       }
@@ -3419,28 +3800,36 @@
         return;
       }
 
+      const processed = extractCitationsAndCleanText(parsed.text, apiSources);
+      const chatText = processed.chatText || parsed.text;
+      const spokenText = processed.spokenText || chatText;
+      const forcedCamNow = performance.now() < forceLookAtCamUntil;
+
       setEmotion(parsed.emotion);
-      if (!opts.spontaneous) triggerHeadTurnToCam(6000);
-      appendMsg('eva', parsed.text, { grounded, usage });
+      if (!opts.spontaneous) {
+        beginReplyChoreography(spokenText.length, forcedCamNow);
+      }
+      appendMsg('eva', chatText, { grounded, sources: processed.sources, usage });
 
       if (!opts.spontaneous) {
         chatHistory.push({ role: 'user', text: userText });
       }
-      chatHistory.push({ role: 'model', text: `[${parsed.emotion}] ${parsed.text}` });
+      chatHistory.push({ role: 'model', text: `[${parsed.emotion}] ${chatText}` });
       saveHistory();
 
       if (!isMuted) {
         if (settings.mode === 'rest_tts') {
           if (settings.provider === 'openai') {
-            await speakOpenAITTS(parsed.text);
+            await speakOpenAITTS(spokenText);
           } else {
-            await speakGeminiTTS(parsed.text);
+            await speakGeminiTTS(spokenText);
           }
         } else {
-          speakBrowserTTS(parsed.text);
+          speakBrowserTTS(spokenText);
         }
       } else {
-        updateSpeakingUI(false);
+        // v2.2 fix: run visual lip-sync & choreography even in "Тихо" (Muted) mode!
+        startSilentSpeech(spokenText);
       }
     } catch (err) {
       isThinking = false;
@@ -3453,6 +3842,8 @@
   /* ================== VOICE OUTPUT: BROWSER, GEMINI & OPENAI TTS ================== */
   function stopAllSpeech() {
     isFillerSpeaking = false;
+    if (silentSpeechTimer) { clearTimeout(silentSpeechTimer); silentSpeechTimer = null; }
+    if (turnAwayMidSpeechTimer) { clearTimeout(turnAwayMidSpeechTimer); turnAwayMidSpeechTimer = null; }
     try {
       if (window.speechSynthesis) window.speechSynthesis.cancel();
     } catch {}
@@ -4001,7 +4392,7 @@
               setEmotion('calm');
             }
             if (!isSpeaking) {
-              triggerHeadTurnToCam(5800);
+              beginReplyChoreography(110, performance.now() < forceLookAtCamUntil);
               updateSpeakingUI(true);
             }
             const clean = filterRealtimeTranscript(oaiOutputBuf);
@@ -4753,11 +5144,12 @@
         const nextEmo = EMOTION_ORDER[(idx + 1) % EMOTION_ORDER.length];
         forceLookAtCamUntil = 0;
         setEmotion(nextEmo);
-        if (nextEmo === 'calm' || nextEmo === 'smug' || nextEmo === 'angry') {
+        if (nextEmo !== 'think' && nextEmo !== 'bored') {
           triggerHeadTurnToCam(3800);
         } else {
           headTurnUntil = 0;
         }
+        scheduleEmotionReset(14000);
       }
     });
 
@@ -5011,7 +5403,7 @@
       triggerHeadTurnToCam(4500);
       requestAnimationFrame(drawEvaFrame);
 
-      appendMsg('eva', 'О, пересобранная v2.1 на месте! Никакого желе — честные позы, новая «Злость», веснушки и взгляд прямо в камеру. Зацени!');
+      appendMsg('eva', 'О, зацени новый рыжий цвет в v2.2! Пар от кофе починила, геймпад теперь реально жму, рот двигается даже в «Тихо» и ссылки больше не мусорят в чат.');
       if (!getActiveApiKey()) {
         const provName = settings.provider === 'openai' ? 'OpenAI' : 'Google AI Studio / OpenAI';
         appendMsg('sys', `Ева ${APP_VERSION} готова. Выбери провайдера и вставь API-ключ (${provName}) в ⚙️ Настройки.`, {
